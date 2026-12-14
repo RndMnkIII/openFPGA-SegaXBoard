@@ -9,7 +9,7 @@
       "description": "Sega X Board - Nine arcade games",
       "author": "EmDav",
       "url": "https://github.com/emdavfpga-code/openFPGA-SegaXBoard",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "date_release": "2026-12-14"
     },
     "framework": {
