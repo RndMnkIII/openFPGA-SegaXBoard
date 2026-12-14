@@ -1,4 +1,4 @@
-# EmDav Sega X Board v0.1.1
+# EmDav Sega X Board v0.1.2
 
 EmDav adapted [rossops' Sega X Board for MiSTer](https://github.com/rossops/Arcade-SegaXBoard_MiSTer) to Analogue Pocket on 2026-12-14. Changes include the Pocket framework integration, ROM transfer, memory interfaces, native sprite buffer, sprite address calculation, FM timing, input mapping and core settings. The game manifests derive from the upstream board definitions.
 
