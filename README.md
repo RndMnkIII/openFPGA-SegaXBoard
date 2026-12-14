@@ -1,14 +1,16 @@
 ![EmDav Sega X Board](banner.svg)
 
-# EmDav Sega X Board v0.1.0
+# EmDav Sega X Board v0.1.1
 
 Nine arcade games for Analogue Pocket, built on [rossops' MiSTer X Board core](https://github.com/rossops/Arcade-SegaXBoard_MiSTer). Choose **openFPGA → Arcade Multi → Sega X Board**.
 
-[Download the Pocket release](https://github.com/emdavfpga-code/openFPGA-SegaXBoard/releases/tag/v0.1.0)
+[Download the Pocket release](https://github.com/emdavfpga-code/openFPGA-SegaXBoard/releases/tag/v0.1.1)
+
+v0.1.1 adds the EmDav platform card. The FPGA bitstream and all nine launchers are unchanged.
 
 ## Install
 
-1. Extract **EmDav-Sega-X-Board-v0.1.0.zip** on your computer. The package includes nine launchers and no commercial ROMs or game keys.
+1. Extract **EmDav-Sega-X-Board-v0.1.1.zip** on your computer. The package includes nine launchers and no commercial ROMs or game keys.
 2. If you already have the matching combined images, keep them in `Assets/segaxmulti/common`. Otherwise, place your own game ZIP files in a folder called `roms` inside the extracted package. Leave each game zipped.
 3. From the extracted folder, run `py -3 tools/build_roms.py roms` on Windows or `python3 tools/build_roms.py roms` on macOS or Linux with Python 3.10 or later. Add `--game aburner2` to build only After Burner II. The script runs offline and writes verified images into `Assets/segaxmulti/common`. It skips incomplete sets and preserves differing existing images.
 4. Merge **Assets**, **Cores** and **Platforms** into the root of the Pocket microSD. Keep existing unrelated folders. Safely eject the card and choose a game for which you built an image.
