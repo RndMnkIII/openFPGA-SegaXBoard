@@ -9,7 +9,7 @@ from zipfile import ZipFile, BadZipFile
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('directory', type=Path, help='folder of individual game ZIP files')
-    cli.add_argument('--out', type=Path, default=Path('Assets/segaxmulti/common'))
+    cli.add_argument('--out', type=Path, help='write only to this custom folder instead of both Pocket menus')
     cli.add_argument('--game', help='one output name without .rom')
     args = cli.parse_args()
     manifest = json.loads(Path(__file__).with_name('games.json').read_text(encoding='utf8'))
@@ -57,22 +57,27 @@ def main():
             print(name, 'failed final SHA-256 check')
             failures += 1
             continue
-        args.out.mkdir(parents=True, exist_ok=True)
-        target = args.out / (name + '.rom')
-        if target.exists():
-            if target.read_bytes() != data:
-                print('Existing file differs, skipping', target)
-                failures += 1
-                continue
-        else:
-            with target.open('xb') as output:
-                output.write(data)
-        print('Verified', target)
-        made += 1
+        folders = [args.out] if args.out else [
+            Path('Assets/segaxmulti/common'), Path('Assets') / ('sx' + name) / 'common'
+        ]
+        for folder in folders:
+            folder.mkdir(parents=True, exist_ok=True)
+            target = folder / (name + '.rom')
+            if target.exists():
+                if target.read_bytes() != data:
+                    print('Existing file differs, skipping', target)
+                    failures += 1
+                    continue
+            else:
+                with target.open('xb') as output:
+                    output.write(data)
+            print('Verified', target)
+            made += 1
     print(made, 'verified images')
     return int(not made or failures > 0)
 
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
 
