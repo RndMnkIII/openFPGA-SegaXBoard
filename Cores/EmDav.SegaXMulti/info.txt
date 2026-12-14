@@ -1,1 +1,1 @@
-EmDav | Sega X Board v0.1.0. Select inserts a credit. Start begins. A/B actions, R/L speed or brake, X/Y unused. Service Mode is in Core Settings. AB = After Burner. DIP changes may need Reset. Single player, front audio. No saves.
+EmDav | Sega X Board v0.1.1. Select inserts a credit. Start begins. A/B actions, R/L speed or brake, X/Y unused. Service Mode is in Core Settings. AB = After Burner. DIP changes may need Reset. Single player, front audio. No saves.
