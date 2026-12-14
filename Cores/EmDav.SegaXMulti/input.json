@@ -1,0 +1,42 @@
+{
+  "input": {
+    "magic": "APF_VER_1",
+    "controllers": [
+      {
+        "type": "default",
+        "mappings": [
+          {
+            "id": 0,
+            "name": "Action 1",
+            "key": "pad_btn_a"
+          },
+          {
+            "id": 1,
+            "name": "Action 2",
+            "key": "pad_btn_b"
+          },
+          {
+            "id": 4,
+            "name": "Slow / Brake",
+            "key": "pad_trig_l"
+          },
+          {
+            "id": 5,
+            "name": "Speed / Gas",
+            "key": "pad_trig_r"
+          },
+          {
+            "id": 6,
+            "name": "Coin",
+            "key": "pad_btn_select"
+          },
+          {
+            "id": 7,
+            "name": "Start",
+            "key": "pad_btn_start"
+          }
+        ]
+      }
+    ]
+  }
+}

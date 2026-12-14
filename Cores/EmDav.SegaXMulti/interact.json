@@ -1,0 +1,443 @@
+{
+  "interact": {
+    "magic": "APF_VER_1",
+    "variables": [
+      {
+        "name": "Aspect Ratio",
+        "id": 1,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000000",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "4:3 Arcade"
+          },
+          {
+            "value": 1,
+            "name": "Square Pixels"
+          },
+          {
+            "value": 2,
+            "name": "Fill Pocket"
+          }
+        ]
+      },
+      {
+        "name": "Scanlines",
+        "id": 2,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000004",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Off"
+          },
+          {
+            "value": 1,
+            "name": "25%"
+          },
+          {
+            "value": 2,
+            "name": "50%"
+          },
+          {
+            "value": 3,
+            "name": "75%"
+          }
+        ]
+      },
+      {
+        "name": "Menu Pause",
+        "id": 3,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000008",
+        "defaultval": 1,
+        "options": [
+          {
+            "value": 0,
+            "name": "Keep Playing"
+          },
+          {
+            "value": 1,
+            "name": "Pause"
+          },
+          {
+            "value": 2,
+            "name": "Pause + Dim After 10s"
+          }
+        ]
+      },
+      {
+        "name": "Service Mode",
+        "id": 4,
+        "type": "list",
+        "enabled": true,
+        "persist": false,
+        "writeonly": true,
+        "address": "0x2000000C",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Off"
+          },
+          {
+            "value": 1,
+            "name": "Enter Test"
+          },
+          {
+            "value": 2,
+            "name": "Navigate"
+          }
+        ]
+      },
+      {
+        "name": "Stick Input",
+        "id": 5,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000010",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "D-Pad"
+          },
+          {
+            "value": 1,
+            "name": "Analog"
+          },
+          {
+            "value": 2,
+            "name": "Analog + D-Pad"
+          }
+        ]
+      },
+      {
+        "name": "AB D-Pad Stick",
+        "id": 6,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000014",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Ramp + Center"
+          },
+          {
+            "value": 1,
+            "name": "Snap + Center"
+          },
+          {
+            "value": 2,
+            "name": "Ramp + Hold"
+          },
+          {
+            "value": 3,
+            "name": "Snap + Hold"
+          }
+        ]
+      },
+      {
+        "name": "Analog Response",
+        "id": 7,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000018",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Linear 100%"
+          },
+          {
+            "value": 1,
+            "name": "Soft 100%"
+          },
+          {
+            "value": 2,
+            "name": "Softer 100%"
+          },
+          {
+            "value": 3,
+            "name": "Linear 75%"
+          },
+          {
+            "value": 4,
+            "name": "Soft 75%"
+          },
+          {
+            "value": 5,
+            "name": "Softer 75%"
+          },
+          {
+            "value": 6,
+            "name": "Linear 50%"
+          },
+          {
+            "value": 7,
+            "name": "Soft 50%"
+          },
+          {
+            "value": 8,
+            "name": "Softer 50%"
+          }
+        ]
+      },
+      {
+        "name": "Invert Analog",
+        "id": 8,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x2000001C",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "None"
+          },
+          {
+            "value": 1,
+            "name": "Stick Y"
+          },
+          {
+            "value": 2,
+            "name": "Throttle"
+          },
+          {
+            "value": 3,
+            "name": "Both"
+          }
+        ]
+      },
+      {
+        "name": "AB Analog Zero",
+        "id": 9,
+        "type": "check",
+        "enabled": true,
+        "persist": false,
+        "writeonly": true,
+        "address": "0x20000020",
+        "defaultval": 0,
+        "value": 1,
+        "value_off": 0
+      },
+      {
+        "name": "Line of Fire Speed",
+        "id": 10,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000024",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "10"
+          },
+          {
+            "value": 1,
+            "name": "20"
+          },
+          {
+            "value": 2,
+            "name": "30"
+          },
+          {
+            "value": 3,
+            "name": "40"
+          },
+          {
+            "value": 4,
+            "name": "50"
+          },
+          {
+            "value": 5,
+            "name": "60"
+          },
+          {
+            "value": 6,
+            "name": "70"
+          },
+          {
+            "value": 7,
+            "name": "80"
+          },
+          {
+            "value": 8,
+            "name": "90"
+          },
+          {
+            "value": 9,
+            "name": "100"
+          }
+        ]
+      },
+      {
+        "name": "Line of Fire Crosshair",
+        "id": 11,
+        "type": "check",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000028",
+        "defaultval": 1,
+        "value": 1,
+        "value_off": 0
+      },
+      {
+        "name": "Free Play",
+        "id": 12,
+        "type": "check",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x2000002C",
+        "defaultval": 0,
+        "value": 1,
+        "value_off": 0
+      },
+      {
+        "name": "Difficulty",
+        "id": 13,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000030",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Game Default"
+          },
+          {
+            "value": 1,
+            "name": "Easy"
+          },
+          {
+            "value": 2,
+            "name": "Normal"
+          },
+          {
+            "value": 3,
+            "name": "Hard"
+          },
+          {
+            "value": 4,
+            "name": "Hardest"
+          }
+        ]
+      },
+      {
+        "name": "Demo Sounds",
+        "id": 14,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000034",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Game Default"
+          },
+          {
+            "value": 1,
+            "name": "On"
+          },
+          {
+            "value": 2,
+            "name": "Off"
+          }
+        ]
+      },
+      {
+        "name": "Allow Continue",
+        "id": 15,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x20000038",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Game Default"
+          },
+          {
+            "value": 1,
+            "name": "Yes"
+          },
+          {
+            "value": 2,
+            "name": "No"
+          }
+        ]
+      },
+      {
+        "name": "Flight Game Lives",
+        "id": 16,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "writeonly": true,
+        "address": "0x2000003C",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Game Default"
+          },
+          {
+            "value": 1,
+            "name": "3"
+          },
+          {
+            "value": 2,
+            "name": "4 (AB II / TB)"
+          },
+          {
+            "value": 3,
+            "name": "5 (Thunder Blade)"
+          },
+          {
+            "value": 4,
+            "name": "2 (Thunder Blade)"
+          },
+          {
+            "value": 5,
+            "name": "3 x Credits (AB I/II)"
+          },
+          {
+            "value": 6,
+            "name": "4 x Credits (AB II)"
+          }
+        ]
+      }
+    ]
+  }
+}
