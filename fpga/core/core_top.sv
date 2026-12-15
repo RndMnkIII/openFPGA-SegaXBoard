@@ -3,6 +3,10 @@
 //  Board RTL: rossops (Arcade-SegaXBoard_MiSTer, GPL-3.0)
 //  Wrapper adapted from the EmDav Namco System 2 port (kuzearcade board RTL).
 //  Pocket APF wrapper: EmDav
+//
+//  Modified 2026-12-15 by Javier (RndMnkIII): Analogizer support (cartridge-port
+//  video DAC and SNAC controllers, analogizer.bin settings, optional Pocket
+//  screen blanking). The game logic is unchanged. See Analogizer.md.
 //============================================================================
 `default_nettype none
 
@@ -128,13 +132,7 @@ input   wire    [15:0]  cont4_trig
 assign port_ir_tx = 1'b0;
 assign port_ir_rx_disable = 1'b1;
 assign bridge_endian_little = 1'b0;
-assign cart_tran_bank3 = 8'hzz;  assign cart_tran_bank3_dir = 1'b0;
-assign cart_tran_bank2 = 8'hzz;  assign cart_tran_bank2_dir = 1'b0;
-assign cart_tran_bank1 = 8'hzz;  assign cart_tran_bank1_dir = 1'b0;
-assign cart_tran_bank0 = 4'hf;   assign cart_tran_bank0_dir = 1'b1;
-assign cart_tran_pin30 = 1'b0;   assign cart_tran_pin30_dir = 1'bz;
-assign cart_pin30_pwroff_reset = 1'b0;
-assign cart_tran_pin31 = 1'bz;   assign cart_tran_pin31_dir = 1'b0;
+// The cartridge port is driven by the Analogizer layer (end of this file).
 assign port_tran_so = 1'bz;      assign port_tran_so_dir = 1'b0;
 assign port_tran_si = 1'bz;      assign port_tran_si_dir = 1'b0;
 assign port_tran_sck = 1'bz;     assign port_tran_sck_dir = 1'b0;
@@ -239,7 +237,12 @@ core_bridge_cmd icb (
 
 // ---------------------------------------------------------------- interact settings (0x200000xx) & game config (0x10000000)
 import xb_pkg::*;
-always @(posedge clk_74a) bridge_rd_data<=cmd_bridge_rd_data;
+// Analogizer: settings read-back window (0xF7xxxxxx) and the controller words with
+// the SNAC pads merged in (both clk_74a)
+wire        ana_bridge_hit;
+wire [31:0] ana_bridge_rd_data;
+wire [31:0] cont1_key_mix, cont1_joy_mix;
+always @(posedge clk_74a) bridge_rd_data <= ana_bridge_hit ? ana_bridge_rd_data : cmd_bridge_rd_data;
 wire clk_ram=clk_sd, pll_locked=pll_core_locked;
 wire sdram_ready,rom_loaded,ioctl_download,ioctl_wr,ioctl_wait,ioctl_overflow,store_busy;
 wire [15:0] ioctl_index,ioctl_dout;
@@ -259,7 +262,7 @@ wire ce_pix,hs,vs,hb,vb;
 wire signed [15:0] aud_l,aud_r;
 reg [2:0] run=0,menu=0;
 reg [15:0] pad0,pad;
-always @(posedge clk_sys) begin run<={run[1:0],reset_n}; menu<={menu[1:0],osnotify_inmenu};pad0<=cont1_key[15:0];pad<=pad0; end
+always @(posedge clk_sys) begin run<={run[1:0],reset_n}; menu<={menu[1:0],osnotify_inmenu};pad0<=cont1_key_mix[15:0];pad<=pad0; end
 wire reset=por_rst||!run[2]||!rom_loaded||ioctl_overflow;
 
 board_desc_t board_desc;
@@ -292,7 +295,7 @@ always @(posedge clk_74a)
 reg [31:0] joy_a=0, joy_b=0;
 always @(posedge clk_sys) begin
  sw_meta<=sw74; sw_sync<=sw_meta; stable_sw<=sw_sync;
- joy_a<=cont1_joy; joy_b<=joy_a;
+ joy_a<=cont1_joy_mix; joy_b<=joy_a;
 end
 wire [1:0] aspect = stable_sw[1:0];
 wire [1:0] crt = stable_sw[3:2];
@@ -515,12 +518,13 @@ always @(posedge clk_sys) begin
  if (reset || !pause || !auto_dim) pause_ticks<=0;
  else if (pause_ticks<29'd500000000) pause_ticks<=pause_ticks+1'b1;
 end
+wire [23:0] pocket_rgb;
 video_out u_vout (
     .scan(crt),.dim(pause_ticks==29'd500000000),
     .clk_sys ( clk_sys ), .clk_vid ( clk_vid ), .board_reset ( reset ),
     .vid_r ( r ), .vid_g ( g ), .vid_b ( b ),
     .vid_hs ( hs ), .vid_vs ( vs ), .vid_hb ( hb ), .vid_vb ( vb ),
-    .video_rgb ( video_rgb ), .video_de ( video_de ), .video_hs ( video_hs ), .video_vs ( video_vs ),
+    .video_rgb ( pocket_rgb ), .video_de ( video_de ), .video_hs ( video_hs ), .video_vs ( video_vs ),
     .video_skip ( video_skip ),
     .scaler_slot ( {1'b0,aspect} )
 );
@@ -532,6 +536,62 @@ audio_out u_aout (
     .ym_l ( aud_l ), .ym_r ( aud_r ),
     .c140_l ( 16'd0 ), .c140_r ( 16'd0 ),
     .audio_mclk ( audio_mclk ), .audio_lrck ( audio_lrck ), .audio_dac ( audio_dac )
+);
+
+// ---------------------------------------------------------------- Analogizer
+// Native 320x224 raster (15.625 kHz / 59.64 Hz) tapped from the core outputs. One
+// register stage keeps the palette/crosshair logic off the layer's input paths;
+// pixel enable, syncs, blanks and colour are delayed together.
+// "Pause + Dim" also dims the analog output (CRT burn-in).
+wire ana_dim = pause_ticks==29'd500000000;
+reg        ana_ce=0, ana_hs=0, ana_vs=0, ana_hb=1, ana_vb=1;
+reg [23:0] ana_rgb=0;
+always @(posedge clk_sys) begin
+    ana_ce <= ce_pix;
+    if (ce_pix) begin
+        ana_rgb <= ana_dim ? {1'b0,r[7:1], 1'b0,g[7:1], 1'b0,b[7:1]} : {r,g,b};
+        ana_hs <= hs; ana_vs <= vs; ana_hb <= hb; ana_vb <= vb;
+    end
+end
+
+// The sticks are read as analog axes when "Stick Input" is Analog or Analog+D-Pad,
+// except by the digital-joystick cabinet (Last Survivor).
+wire stick_analog = controls!=0 && !board_desc.mux_inputs;
+
+wire ana_pocket_blank;
+assign video_rgb = (ana_pocket_blank && video_de) ? 24'd0 : pocket_rgb;
+
+analogizer_layer #(
+    .MASTER_CLK_FREQ  ( 50_000_000 ),                 // clk_sys
+    .LINE_LENGTH      ( 320 ),
+    .NTSC_PHASE_INC   ( 40'd78715036989 ),            // 3.579545 MHz * 2^40 / 50 MHz
+    .PAL_PHASE_INC    ( 40'd97496307375 ),            // 4.433619 MHz * 2^40 / 50 MHz
+    .COLORBURST_RANGE ( {7'd42, 10'd208, 10'd250} )
+) analogizer (
+    .clk_74a ( clk_74a ), .reset_n ( reset_n ), .pll_locked ( pll_core_locked ),
+    .bridge_endian_little ( bridge_endian_little ), .bridge_addr ( bridge_addr ),
+    .bridge_rd ( bridge_rd ), .bridge_wr ( bridge_wr ), .bridge_wr_data ( bridge_wr_data ),
+    .bridge_rd_hit ( ana_bridge_hit ), .bridge_rd_data ( ana_bridge_rd_data ),
+    // core_bridge_cmd already accepts every data slot: the router is not used
+    .slot_req ( 1'b0 ), .slot_id ( 16'd0 ), .core_slot_req (), .core_slot_ack ( 1'b1 ), .core_slot_ok ( 1'b1 ),
+    .slot_ack (), .slot_ok (),
+    // single-player core
+    .cont1_key_in ( cont1_key ), .cont2_key_in ( cont2_key ), .cont1_key_out ( cont1_key_mix ), .cont2_key_out (),
+    .cont1_joy_in ( cont1_joy ), .cont2_joy_in ( cont2_joy ), .cont1_joy_out ( cont1_joy_mix ), .cont2_joy_out (),
+    .stick_analog ( stick_analog ), .snac_p3_key (), .snac_p4_key (),
+
+    .clk_vid ( clk_sys ), .ce_pix ( ana_ce ),
+    .r ( ana_rgb[23:16] ), .g ( ana_rgb[15:8] ), .b ( ana_rgb[7:0] ),
+    .hs ( ana_hs ), .vs ( ana_vs ), .hblank ( ana_hb ), .vblank ( ana_vb ),
+    .pocket_blank_screen ( ana_pocket_blank ),
+
+    .cart_tran_bank2 ( cart_tran_bank2 ), .cart_tran_bank2_dir ( cart_tran_bank2_dir ),
+    .cart_tran_bank3 ( cart_tran_bank3 ), .cart_tran_bank3_dir ( cart_tran_bank3_dir ),
+    .cart_tran_bank1 ( cart_tran_bank1 ), .cart_tran_bank1_dir ( cart_tran_bank1_dir ),
+    .cart_tran_bank0 ( cart_tran_bank0 ), .cart_tran_bank0_dir ( cart_tran_bank0_dir ),
+    .cart_tran_pin30 ( cart_tran_pin30 ), .cart_tran_pin30_dir ( cart_tran_pin30_dir ),
+    .cart_pin30_pwroff_reset ( cart_pin30_pwroff_reset ),
+    .cart_tran_pin31 ( cart_tran_pin31 ), .cart_tran_pin31_dir ( cart_tran_pin31_dir )
 );
 
 endmodule

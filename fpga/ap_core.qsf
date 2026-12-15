@@ -797,6 +797,8 @@ set_global_assignment -name QIP_FILE rtl/audio/T80/T80.qip
 set_global_assignment -name SYSTEMVERILOG_FILE core/fs_psram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/pocket_ioctl_shim.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/tile_store.sv
+# Analogizer layer (cartridge port video + SNAC), added 2026-12-15 by RndMnkIII
+set_global_assignment -name QIP_FILE analogizer/analogizer.qip
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to cram0_dq[*]
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to cram1_dq[*]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to cram0_a[*]

@@ -12,7 +12,7 @@ Copy-Item "$PSScriptRoot\Assets\segaxmulti\*.json" "$out\Assets\segaxmulti"
 Copy-Item "$PSScriptRoot\Platforms\segaxmulti.json" "$out\Platforms"
 Copy-Item "$PSScriptRoot\Platforms\_images\segaxmulti.bin" "$out\Platforms\_images"
 Copy-Item "$PSScriptRoot\tools\games.json","$PSScriptRoot\tools\build_roms.py" "$out\tools"
-foreach($file in 'CREDITS.md','LICENSE','LICENSE-bridge.txt','README.md','banner.svg'){Copy-Item "$PSScriptRoot\$file" $out}
+foreach($file in 'CREDITS.md','LICENSE','LICENSE-bridge.txt','README.md','Analogizer.md','banner.svg'){Copy-Item "$PSScriptRoot\$file" $out}
 $guide=Get-Content "$out\README.md" -Raw
 $guide=$guide.Replace('](screenshots/',"](https://raw.githubusercontent.com/emdavfpga-code/openFPGA-SegaXBoard/v$version/screenshots/")
 $guide|Set-Content "$out\README.md" -Encoding utf8NoBOM
@@ -78,15 +78,16 @@ foreach($key in (@('multi')+@($games.Keys))){
     $core=Get-Content "$original\core.json" -Raw|ConvertFrom-Json
     $m=$core.core.metadata
     $m.shortname=$short
-    $m.platform_ids=@($id)
+    $m.platform_ids=@($id,'analogizer')
     $m.description="$name | Sega X Board | Port by EmDav"
     Write-Definition $core "$folder\core.json"
     $data=Get-Content "$original\data.json" -Raw|ConvertFrom-Json
+    $analogizer=$data.data.data_slots|Where-Object id -eq 10
     $rom=$data.data.data_slots[1]
     $rom.id=0
     $rom.parameters='0x8'
     $rom|Add-Member -NotePropertyName filename -NotePropertyValue "$key.rom"
-    $data.data.data_slots=@($rom)
+    $data.data.data_slots=@($rom,$analogizer)
     Write-Definition $data "$folder\data.json"
     (Get-Content "$original\info.txt" -Raw).Replace('EmDav | Sega X Board',"$name | EmDav | Sega X Board")|Set-Content "$folder\info.txt" -Encoding utf8NoBOM
 }

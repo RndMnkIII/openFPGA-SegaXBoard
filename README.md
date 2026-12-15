@@ -43,6 +43,10 @@ The builder identifies chips by byte count and CRC32. Some sets need shared file
 
 Press the Analogue button and open **Core Settings**. Service Mode defaults to Off. To operate the cabinet switches, select **Enter Test**, resume, then choose **Navigate**. In Navigate only, Select sends Service and Start sends Test. Return to Off for gameplay.
 
+## Analogizer
+
+This branch adds [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) support: analog video (RGBS, RGsB, YPbPr, Y/C and 31 kHz) and SNAC controllers, including analog sticks. It is not tested on hardware yet. Remove any game cartridge before using it. See [Analogizer.md](Analogizer.md). Analogizer by [RndMnkIII](https://x.com/RndMnkIII).
+
 ## Core Settings
 
 - **Video and pause** — Arcade 4:3, square pixels or fill, scanlines at three strengths, and optional dimming after ten seconds paused.

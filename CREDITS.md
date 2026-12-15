@@ -4,6 +4,10 @@ EmDav adapted [rossops' Sega X Board for MiSTer](https://github.com/rossops/Arca
 
 The core is distributed under GPLv3. See LICENSE and individual file headers. The ROM bridge uses the MIT license in LICENSE-bridge.txt. Analogue's APF and Intel/Altera components retain their original notices. The CPU microcode tables are components of fx68k. Game software is excluded. Screenshots illustrate gameplay and remain subject to the respective rights holders' rights.
 
+## Analogizer support
+
+Added on 2026-12-15 by RndMnkIII (Javier): the [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) adapter layer in `fpga/analogizer/`, which includes openFPGA_Pocket_Analogizer and the third-party video and controller modules named in its file headers. See [Analogizer.md](Analogizer.md).
+
 ## Upstream acknowledgments
 
 The Sega custom chips, the board glue, the loader and the tooling in this
