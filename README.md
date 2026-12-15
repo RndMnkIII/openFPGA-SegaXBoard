@@ -45,7 +45,7 @@ Press the Analogue button and open **Core Settings**. Service Mode defaults to O
 
 ## Analogizer
 
-This branch adds [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) support: analog video (RGBS, RGsB, YPbPr, Y/C and 31 kHz) and SNAC controllers, including analog sticks. It is not tested on hardware yet. Remove any game cartridge before using it. See [Analogizer.md](Analogizer.md). Analogizer by [RndMnkIII](https://x.com/RndMnkIII).
+This branch adds [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) support: analog video (RGBS, RGsB, YPbPr, Y/C and 31 kHz) and SNAC controllers, including analog sticks. It builds and meets timing, but is not tested on hardware yet. Remove any game cartridge before using it. See [Analogizer.md](Analogizer.md). Analogizer by [RndMnkIII](https://x.com/RndMnkIII).
 
 ## Core Settings
 

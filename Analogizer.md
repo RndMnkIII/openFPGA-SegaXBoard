@@ -7,7 +7,7 @@ Analog video and original-controller (SNAC) support for this Pocket port through
 
 This is a change to the Pocket wrapper only. The Sega X Board logic in `fpga/rtl/` is not modified.
 
-**Status: not yet tested on hardware.** See [Verification](#verification).
+**Status: compiles and meets timing in GitHub Actions; not yet tested on hardware.** See [Verification](#verification).
 
 ## Before you use it
 
@@ -90,6 +90,20 @@ The standalone launchers and the collection share the bitstream. Copy the packag
 The layer comes from the author's BAZSET Analogizer branch (module names changed), with these additions made for
 this core: analog stick merge and N64 scaling in the wrapper, an input that stops the N64 stick from also setting
 the D-pad, and centred sticks for a digital PlayStation pad selected as an analog type.
+
+## Build
+
+Built by `.github/workflows/analogizer-build.yml` (Quartus Prime Lite 23.1std.1; artifacts only, no release) on 2026-12-15:
+
+| | Released v0.1.2 | With Analogizer |
+|---|---|---|
+| ALMs (of 18,480) | 14,325 | 15,979 (86 %) |
+| M10K blocks (of 308) | 217 | 230 (75 %) |
+| Worst setup slack | +0.376 ns | +0.267 ns |
+
+No setup, hold, recovery, removal or pulse-width slack is negative. The same note as upstream applies: these figures do
+not validate external asynchronous SRAM timing. The workflow artifacts are the reversed bitstream, the Quartus
+reports and the package made by `Package.ps1`.
 
 ## Verification
 
