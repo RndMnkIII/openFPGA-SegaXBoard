@@ -1,4 +1,6 @@
 // Modified 2026-12-16 by Javier (RndMnkIII): the crosshair option also applies in lightgun mode (GunCon). See Analogizer.md.
+// Modified 2026-12-16 by Javier (RndMnkIII): the lightgun/cursor mode and the crosshair of player 2
+// are chosen apart from player 1's (gun_mode2, xhair2_en).
 //============================================================================
 //  Sega X Board — board top
 //  M1: both 68000s (fx68k) with ROM caches, every CPU-visible RAM, the
@@ -78,8 +80,10 @@ module xb_core (
     input signed [7:0] aim1_x, aim1_y, aim2_x, aim2_y,   // right sticks: Last Survivor aim rotaries
     input signed [7:0] stick2_x, stick2_y,  // second controller's left stick (Line of Fire P2)
     input             gun_mode,       // 0: lightgun (absolute stick), 1: gamepad cursor
+    input             gun_mode2,      // the same for player 2
     input       [3:0] speed1, speed2, // OSD cursor speed values (0..9 -> 50..100,10..40)
     input             xhair_en,       // draw crosshairs in gamepad mode
+    input             xhair2_en,      // there is a player 2: draw its crosshair too
     input signed [7:0] stick_x, stick_y,    // MiSTer analog axes, -128..127
     input       [7:0] throttle,             // 0..255
     input       [1:0] stick_mode,           // 0 analog, 1 d-pad, 2 both
@@ -420,8 +424,8 @@ always @(posedge clk_sys) begin
 end
 wire [7:0] gun1_x = gun_mode ? cur1_x[11:4] : {~stick_x[7],  stick_x[6:0]};
 wire [7:0] gun1_y = gun_mode ? cur1_y[11:4] : {~stick_y[7],  stick_y[6:0]};
-wire [7:0] gun2_x = gun_mode ? cur2_x[11:4] : {~stick2_x[7], stick2_x[6:0]};
-wire [7:0] gun2_y = gun_mode ? cur2_y[11:4] : {~stick2_y[7], stick2_y[6:0]};
+wire [7:0] gun2_x = gun_mode2 ? cur2_x[11:4] : {~stick2_x[7], stick2_x[6:0]};
+wire [7:0] gun2_y = gun_mode2 ? cur2_y[11:4] : {~stick2_y[7], stick2_y[6:0]};
 xb_cxd1095 io0 (.clk(clk_sys), .reset(cpu_reset), .cs(m_cs && m_sel_io0 && m_be[0]), .we(m_wr),
     .addr(ma[3:1]), .din(m_dout[7:0]), .dout(io0_q), .oden_n(oden_n),
     .in_a(io0_in_a), .in_b(io0_in_b), .in_c(8'hFF), .in_d(8'hFF), .in_e(4'hF),
@@ -825,7 +829,7 @@ function automatic cross_hit(input [8:0] hc, input [8:0] vc, input [9:0] cx, inp
     end
 endfunction
 wire xh1 = xh_on && cross_hit(hcnt, vcnt, xh1_x, xh1_y);
-wire xh2 = xh_on && cross_hit(hcnt, vcnt, xh2_x, xh2_y);
+wire xh2 = xh_on && xhair2_en && cross_hit(hcnt, vcnt, xh2_x, xh2_y);
 assign r = (hb | vb | !display_enable) ? 8'd0 : (xh1 | xh2) ? 8'hFF : pal_r;
 assign g = (hb | vb | !display_enable) ? 8'd0 : (xh1 | xh2) ? 8'hFF : pal_g;
 assign b = (hb | vb | !display_enable) ? 8'd0 : xh1 ? 8'hFF : xh2 ? 8'h00 : pal_b;

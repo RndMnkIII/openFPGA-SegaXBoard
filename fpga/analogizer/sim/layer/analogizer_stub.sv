@@ -95,7 +95,13 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
     output wire [15:0]       o_gun_x,
     output wire [15:0]       o_gun_y,
     output wire              o_gun_pad_ok,
-    output wire [15:0]       o_gun_pad_btn
+    output wire [15:0]       o_gun_pad_btn,
+    output wire              o_gun_upd1,
+    output wire              o_gun_upd2,
+    output wire              o_gun_ok2,
+    output wire [15:0]       o_gun_btn2,
+    output wire [15:0]       o_gun_x2,
+    output wire [15:0]       o_gun_y2
 );
 	logic        ena_t = 1'b0;
 	logic [4:0]  type_t = 5'h0;
@@ -115,4 +121,6 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
 	assign o_gun_done_tgl = 1'b0;  assign o_gun_ok = 1'b0;
 	assign o_gun_btn = 16'hFFFF;   assign o_gun_x = 16'd0;  assign o_gun_y = 16'd0;
 	assign o_gun_pad_ok = 1'b0;    assign o_gun_pad_btn = 16'hFFFF;
+	assign o_gun_upd1 = 1'b0;      assign o_gun_upd2 = 1'b0;      assign o_gun_ok2 = 1'b0;
+	assign o_gun_btn2 = 16'hFFFF;  assign o_gun_x2 = 16'd0;       assign o_gun_y2 = 16'd0;
 endmodule

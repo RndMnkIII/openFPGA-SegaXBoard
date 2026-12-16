@@ -3,7 +3,9 @@
 //
 // Modificado 2026-12-16 por Javier (RndMnkIII), port del Sega X Board: la
 // pistola va siempre en el puerto 2 (ya no se alternan los puertos) y, tras
-// ella, se lee un mando normal en el puerto 1.
+// ella, se lee un mando normal en el puerto 1.  Si en el puerto 1 contesta
+// otra GunCon (jugador 2), las dos pistolas se leen en cuadros alternos: dos
+// lecturas seguidas no caben entre la ultima linea y el sincronismo vertical.
 //
 //  Un sondeo por cada cambio de 'poll_tgl', con dos transferencias:
 //    puerto 2, pistola:  -- 63 5A botonesL botonesH xL xH yL yH
@@ -41,7 +43,16 @@ module guncon_sio #(
     output reg  [15:0] x,
     output reg  [15:0] y,
     output reg         pad_ok,         // hay un mando en el puerto 1
-    output reg  [15:0] pad_buttons     // activos a 0
+    output reg  [15:0] pad_buttons,    // activos a 0
+
+    // en este sondeo se ha leido el puerto 2 / el puerto 1
+    output reg         upd1,
+    output reg         upd2,
+    // pistola del jugador 2, en el puerto 1
+    output reg         ok2,
+    output reg  [15:0] buttons2,       // activos a 0
+    output reg  [15:0] x2,
+    output reg  [15:0] y2
 );
     localparam int HALF    = CLK_HZ / (2 * SCK_HZ);
     localparam int T_SEL   = CLK_HZ / 25_000;    // 40 us de ATT al primer byte
@@ -73,7 +84,9 @@ module guncon_sio #(
     reg        ack_seen = 1'b0;
     reg        lost = 1'b0;          // falto un /ACK
     reg [3:0]  got = 4'd0;           // bytes recibidos
-    reg        padx = 1'b0;          // 0: pistola (puerto 2), 1: mando (puerto 1)
+    reg        padx = 1'b0;          // puerto en curso: 0 el 2 (pistola), 1 el 1
+    reg        dual = 1'b0;          // hay otra pistola en el puerto 1
+    reg        turn2 = 1'b0;         // con dos pistolas, el proximo sondeo es el del puerto 1
 
     wire [7:0] tx = (n == 4'd0) ? 8'h01 : (n == 4'd1) ? 8'h42 : 8'h00;
     wire       found = !lost && (rx[1] == 8'h63) && (rx[2] == 8'h5A);
@@ -87,18 +100,22 @@ module guncon_sio #(
         done_tgl = 1'b0; ok = 1'b0; id = 8'hFF;
         buttons = 16'hFFFF; x = 16'd0; y = 16'd0;
         pad_ok = 1'b0; pad_buttons = 16'hFFFF;
+        upd1 = 1'b0; upd2 = 1'b0;
+        ok2 = 1'b0; buttons2 = 16'hFFFF; x2 = 16'd0; y2 = 16'd0;
     end
 
     always @(posedge clk) begin
         if (!ena) begin
             st <= S_IDLE; sck <= 1'b1; cmd <= 1'b1; att1_n <= 1'b1; att2_n <= 1'b1;
             padx <= 1'b0; pad_ok <= 1'b0; pad_buttons <= 16'hFFFF;
+            dual <= 1'b0; turn2 <= 1'b0; ok2 <= 1'b0; buttons2 <= 16'hFFFF;
         end else begin
             if (ack_fall && ((st == S_HIGH && b == 3'd7) || st == S_ACK)) ack_seen <= 1'b1;
             tmr <= tmr + 16'd1;
             case (st)
                 S_IDLE: if (poll) begin
-                    att2_n <= 1'b0; padx <= 1'b0;                    // primero la pistola
+                    if (dual && turn2) begin att1_n <= 1'b0; padx <= 1'b1; end   // jugador 2
+                    else               begin att2_n <= 1'b0; padx <= 1'b0; end   // jugador 1
                     n <= 4'd0; b <= 3'd0; got <= 4'd0; lost <= 1'b0;
                     tmr <= 16'd0; st <= S_SEL;
                 end
@@ -139,10 +156,21 @@ module guncon_sio #(
                         buttons <= found ? {rx[4], rx[3]} : 16'hFFFF;
                         x       <= found ? {rx[6], rx[5]} : 16'd0;
                         y       <= found ? {rx[8], rx[7]} : 16'd0;
-                        st      <= S_NEXT;
+                        upd1    <= 1'b1;
+                        upd2    <= 1'b0;
+                        turn2   <= 1'b1;
+                        st      <= dual ? S_PUB : S_NEXT;
                     end else begin
                         pad_ok      <= pad_found;
                         pad_buttons <= pad_found ? {rx[4], rx[3]} : 16'hFFFF;
+                        ok2         <= found;
+                        buttons2    <= found ? {rx[4], rx[3]} : 16'hFFFF;
+                        x2          <= found ? {rx[6], rx[5]} : 16'd0;
+                        y2          <= found ? {rx[8], rx[7]} : 16'd0;
+                        if (dual) upd1 <= 1'b0;
+                        upd2        <= 1'b1;
+                        dual        <= found;
+                        turn2       <= 1'b0;
                         st          <= S_PUB;
                     end
                 end

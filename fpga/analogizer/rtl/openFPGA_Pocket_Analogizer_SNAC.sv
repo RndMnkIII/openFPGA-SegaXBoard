@@ -135,7 +135,13 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
     output wire [15:0]       o_gun_x,
     output wire [15:0]       o_gun_y,
     output wire              o_gun_pad_ok,       // normal pad in port 1, read with the gun
-    output wire [15:0]       o_gun_pad_btn       // active low
+    output wire [15:0]       o_gun_pad_btn,      // active low
+    output wire              o_gun_upd1,         // this poll read port 2 (player 1's gun)
+    output wire              o_gun_upd2,         // this poll read port 1
+    output wire              o_gun_ok2,          // a second GunCon answered on port 1
+    output wire [15:0]       o_gun_btn2,         // active low
+    output wire [15:0]       o_gun_x2,
+    output wire [15:0]       o_gun_y2
 ); 
     //
     logic SNAC_OUT1 ; //cart_tran_bank1[6]                                           D-
@@ -464,7 +470,8 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
         .dat(SNAC_IN4), .ack_n(SNAC_IO5_B),
         .done_tgl(o_gun_done_tgl), .ok(o_gun_ok), .id(),
         .buttons(o_gun_btn), .x(o_gun_x), .y(o_gun_y),
-        .pad_ok(o_gun_pad_ok), .pad_buttons(o_gun_pad_btn)
+        .pad_ok(o_gun_pad_ok), .pad_buttons(o_gun_pad_btn),
+        .upd1(o_gun_upd1), .upd2(o_gun_upd2), .ok2(o_gun_ok2), .buttons2(o_gun_btn2), .x2(o_gun_x2), .y2(o_gun_y2)
     );
 
     assign SNAC_IO3_B    = i_gun_ena ? gun_sck  : pad_sck;

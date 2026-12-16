@@ -37,9 +37,15 @@ module tb_gun;
     wire [7:0]  aim_x, aim_y;
     wire        fire, bomb, coin, start, both;
 
+    wire        upd1, upd2, ok2, two, fire2, bomb2;
+    wire [15:0] gbtn2, gx2, gy2;
+    wire [7:0]  aim2_x, aim2_y;
+
     analogizer_guncon dut (
         .clk(clk), .rst(rst), .allow(allow), .id_seen(seen),
-        .ena(ena), .poll_tgl(poll_tgl), .done_tgl(done_tgl), .ok(ok), .buttons(gbtn), .x(gx), .y(gy),
+        .ena(ena), .poll_tgl(poll_tgl), .done_tgl(done_tgl), .upd1(upd1), .ok(ok), .buttons(gbtn), .x(gx), .y(gy),
+        .upd2(upd2), .ok2(ok2), .buttons2(gbtn2), .x2(gx2), .y2(gy2),
+        .two(two), .aim2_x(aim2_x), .aim2_y(aim2_y), .fire2(fire2), .bomb2(bomb2),
         .pad_ok(pad_ok), .pad_buttons(pad_btn), .cal_btn(cal_btn),
         .hs(a_hs), .vs(a_vs), .vblank(a_vb),
         .aim_x(aim_x), .aim_y(aim_y), .fire(fire), .bomb(bomb), .coin(coin), .start(start), .both(both),
@@ -65,13 +71,16 @@ module tb_gun;
         .o_mouse_ready(),
         .i_gun_ena(ena), .i_gun_poll_tgl(poll_tgl), .o_gun_seen(seen), .o_gun_done_tgl(done_tgl),
         .o_gun_ok(ok), .o_gun_btn(gbtn), .o_gun_x(gx), .o_gun_y(gy),
-        .o_gun_pad_ok(pad_ok), .o_gun_pad_btn(pad_btn)
+        .o_gun_pad_ok(pad_ok), .o_gun_pad_btn(pad_btn),
+        .o_gun_upd1(upd1), .o_gun_upd2(upd2), .o_gun_ok2(ok2), .o_gun_btn2(gbtn2), .o_gun_x2(gx2), .o_gun_y2(gy2)
     );
 
     // ------------------------------------------------ gun
     wire link = !sync_low;                       // open drain + pull-up
     int  tx = 160, ty = 112;                     // pixel the gun points at
     wire beam = !a_hb && !a_vb && (int'(a_x) == tx) && (int'(a_y) == ty);
+    int  tx2 = 80, ty2 = 50;                     // pixel a second gun points at
+    wire beam2 = !a_hb && !a_vb && (int'(a_x) == tx2) && (int'(a_y) == ty2);
     // two devices on the shared lines (pulled up, driven low by the selected one). Both can
     // be moved between ports: port 1 = ATT1 (bk1[6]), port 2 = ATT2 (bk1[7]).
     int  gun_port = 2, pad_port = 1;
@@ -83,8 +92,8 @@ module tb_gun;
         .sck(p30), .cmd(p31), .att_n(gun_port == 2 ? bk1[7] : bk1[6]),
         .dat(dat_g), .ack_n(ack_g)
     );
-    guncon_model joy (                           // a normal pad: no video
-        .csync_n(1'b1), .beam(1'b0), .beam_level(8'h00),
+    guncon_model joy (                           // a normal pad, or with ID 63h a second gun
+        .csync_n(link), .beam(beam2), .beam_level(8'hFF),
         .sck(p30), .cmd(p31), .att_n(pad_port == 2 ? bk1[7] : bk1[6]),
         .dat(dat_p), .ack_n(ack_p)
     );
@@ -116,8 +125,20 @@ module tb_gun;
               $sformatf("%s: pixel %0d,%0d", what, x, y));
     endtask
 
-    int fires = 0;
+    int fires = 0, fires2 = 0;
     always @(posedge fire) fires++;
+    always @(posedge fire2) fires2++;
+
+    // with two guns every read must be over when the vertical sync starts
+    bit watch_vs = 0;
+    int in_vsync = 0;
+    always @(posedge a_vs) if (watch_vs && bk1 != 2'b11) in_vsync++;
+
+    task automatic point2(input int x, input int y, input string what);
+        tx2 = x; ty2 = y; frames(5);
+        check(near_(int'(aim2_x), x * 4 / 5, 2) && near_(int'(aim2_y), y * 8 / 7, 2),
+              $sformatf("%s: pixel %0d,%0d got %0d,%0d", what, x, y, aim2_x, aim2_y));
+    endtask
 
     localparam shortint unsigned SELECT = 16'h0001, START = 16'h0008,
                                  TRIANGLE = 16'h1000, CIRCLE = 16'h2000, CROSS = 16'h4000, SQUARE = 16'h8000;
@@ -145,7 +166,7 @@ module tb_gun;
         cal_btn = 1; frames(2); gun.trigger = 1; frames(3); gun.trigger = 0; cal_btn = 0; frames(3);
     endtask
 
-    int hx, hy;
+    int hx, hy, n0, n1;
     initial begin
         joy.dev_id = 8'h41;
         repeat (100) @(posedge clk); rst = 0;
@@ -226,8 +247,54 @@ module tb_gun;
         gun_port = 2; pad_port = 1; gun.plugged = 1; joy.plugged = 1; frames(40);
         check(ena && ok && pad_ok, "back to port 2 with the pad on port 1");
 
+        // ---------------- a second gun in port 1 is player 2
+        joy.plugged = 0; joy.dev_id = 8'h63; frames(3); joy.plugged = 1; frames(8);
+        check(ena && ok && two && ok2, "two guns detected");
+        check(!pad_ok && !coin && !both, "no pad while the second gun is there");
+        watch_vs = 1;
+        n0 = gun.polls; n1 = joy.polls; frames(20);
+        check(near_(gun.polls - n0, 10, 1) && near_(joy.polls - n1, 10, 1),
+              $sformatf("guns read on alternate frames: %0d and %0d in 20", gun.polls - n0, joy.polls - n1));
+        point(60, 40, "two guns, player 1");
+        point2(250, 180, "two guns, player 2");
+        point(300, 200, "two guns, player 1");
+        check(near_(int'(aim2_x), 200, 2) && near_(int'(aim2_y), 205, 2), "player 2 does not move with player 1");
+        gun.trigger = 1; frames(5); check(fire && !fire2, "gun 1 trigger fires player 1 only");
+        gun.trigger = 0; joy.trigger = 1; frames(5); check(fire2 && !fire, "gun 2 trigger fires player 2 only");
+        joy.trigger = 0; joy.btn_a = 1; frames(5); check(bomb2 && !bomb && !fire2, "gun 2 A = player 2 missile");
+        joy.btn_a = 0; joy.btn_b = 1; frames(5); check(start && !bomb2 && !fire2 && !coin, "gun 2 B = start");
+        joy.btn_b = 0; gun.btn_a = 1; frames(5); check(bomb && !bomb2 && !start, "gun 1 A = player 1 missile");
+        gun.btn_a = 0; frames(5); check(!fire && !fire2 && !bomb && !bomb2 && !start, "both released");
+        // each gun keeps its own calibration
+        joy.opt_x = 30; joy.opt_y = 7; tx = 40; ty = 30; tx2 = 160; ty2 = 112; frames(5);
+        check(!near_(int'(aim2_x), 128, 8), "gun 2 offset visible before calibrating");
+        cal_btn = 1; frames(3); n0 = fires2; joy.trigger = 1; frames(5);
+        check(aim2_x == 8'd128 && aim2_y == 8'd128, "the shot sets the centre of gun 2");
+        cal_btn = 0; frames(5); check(fires2 == n0 && !fire2, "gun 2 calibration shot is not fired");
+        joy.trigger = 0; frames(5);
+        point2(40, 30, "gun 2 calibrated");
+        point(280, 190, "gun 1 keeps its own calibration");
+        check(in_vsync == 0, $sformatf("reads running into the vertical sync: %0d", in_vsync));
+        watch_vs = 0;
+
+        // second gun unplugged, then a pad in its place
+        joy.plugged = 0; frames(12);
+        check(ena && ok && !two && !fire2 && !bomb2, "gun 2 unplugged: player 1 goes on");
+        point(100, 100, "after gun 2 left");
+        joy.opt_x = 0; joy.opt_y = 0; joy.dev_id = 8'h41; joy.plugged = 1; joy.extra = SELECT; frames(8);
+        check(pad_ok && coin && !two, "a pad in port 1 works again");
+        joy.extra = 0; frames(3);
+
+        // player 1's gun unplugged with two guns: the pins go back to the pad reader
+        joy.plugged = 0; joy.dev_id = 8'h63; frames(3); joy.plugged = 1; frames(8);
+        check(two, "two guns again");
+        gun.plugged = 0; frames(150);
+        check(!ena && !fire && !fire2 && !two, "gun 1 unplugged: pins given back");
+        gun.plugged = 1; joy.plugged = 0; frames(40);
+        check(ena && ok && !two, "gun 1 back, alone");
+
         // not a gun game / not PSX: everything off
-        allow = 0; frames(3);
+        allow = 0; joy.dev_id = 8'h41; joy.plugged = 1; frames(3);
         check(!ena && !sync_low && !fire && !coin, "not allowed: off, sync line released");
 
         check(glitches == 0, $sformatf("sync line glitches: %0d", glitches));

@@ -20,13 +20,17 @@
 //    do nothing: aim, fire and bomb are the gun's only. core_top.sv does the same with
 //    the Pocket buttons (Select, Start, X = 'cal_btn', Y = both missiles).
 //  * Calibration: hold Triangle (pad) or X (Pocket) and shoot the centre of the screen.
-//    That trigger pull is not fired in game.
+//    That trigger pull is not fired in game. Each gun keeps its own offsets.
+//  * Two players: a second GunCon in port 1 is detected by itself and takes the place of
+//    the pad. Player 1 stays on port 2. The guns are then read on alternate frames and
+//    both measure from the same sync line.
 `default_nettype none
 
 module analogizer_guncon #(
     parameter integer X_ORG      = 82,   // 8 MHz periods from the hsync edge to pixel 0
     parameter integer Y_ORG      = 21,   // lines from the vsync edge to line 0
     parameter integer LOST_POLLS = 64,   // failed gun polls before giving the pins back
+    parameter integer LOST2      = 4,    // failed reads before the second gun is gone
     parameter integer HOLDOFF    = 32    // frames ignoring 'id_seen' after giving the port back
 )(
     input  wire        clk,
@@ -38,10 +42,16 @@ module analogizer_guncon #(
     output reg         ena,
     output reg         poll_tgl,
     input  wire        done_tgl,
+    input  wire        upd1,             // this poll read port 2
     input  wire        ok,
     input  wire [15:0] buttons,          // active low
     input  wire [15:0] x,
     input  wire [15:0] y,
+    input  wire        upd2,             // this poll read port 1
+    input  wire        ok2,              // second gun on port 1
+    input  wire [15:0] buttons2,
+    input  wire [15:0] x2,
+    input  wire [15:0] y2,
     input  wire        pad_ok,           // normal pad in port 1
     input  wire [15:0] pad_buttons,      // active low
     input  wire        cal_btn,          // calibrate button of the console (active high)
@@ -51,12 +61,20 @@ module analogizer_guncon #(
     input  wire        vs,
     input  wire        vblank,
 
-    output reg  [7:0]  aim_x,
-    output reg  [7:0]  aim_y,
-    output reg         fire,
-    output reg         bomb,
+    // player 1
+    output wire [7:0]  aim_x,
+    output wire [7:0]  aim_y,
+    output wire        fire,
+    output wire        bomb,
+    // player 2
+    output reg         two,              // the second gun is there
+    output wire [7:0]  aim2_x,
+    output wire [7:0]  aim2_y,
+    output wire        fire2,
+    output wire        bomb2,
+    // shared controls
     output reg         coin,
-    output reg         start,
+    output wire        start,
     output reg         both,             // pad Square: both MISSILE buttons
     output reg         sync_low          // 1: pull the gun sync line low
 );
@@ -82,6 +100,91 @@ module analogizer_guncon #(
         if (ena && vb_rise) poll_tgl <= ~poll_tgl;
     end
 
+    // ------------------------------------------------- the two guns
+    wire pad_coin  = pad_ok & ~pad_buttons[0];       // Select
+    wire pad_start = pad_ok & ~pad_buttons[3];       // Start
+    wire pad_cal   = pad_ok & ~pad_buttons[12];      // Triangle
+    wire cal       = pad_cal | cal_btn;
+
+    wire        clr = rst || !allow || !ena;
+    reg         pad_start_q = 1'b0;
+    wire        fire_1, bomb_1, start_1, fire_2, bomb_2, start_2;
+
+    analogizer_gun #(.X_ORG(X_ORG), .Y_ORG(Y_ORG)) gun1 (
+        .clk(clk), .clr(clr), .upd(ena && done && upd1), .ok(ok), .buttons(buttons), .x(x), .y(y), .cal(cal),
+        .aim_x(aim_x), .aim_y(aim_y), .fire(fire_1), .bomb(bomb_1), .start(start_1));
+    analogizer_gun #(.X_ORG(X_ORG), .Y_ORG(Y_ORG)) gun2 (
+        .clk(clk), .clr(clr), .upd(ena && done && upd2 && ok2), .ok(ok2), .buttons(buttons2), .x(x2), .y(y2), .cal(cal),
+        .aim_x(aim2_x), .aim_y(aim2_y), .fire(fire_2), .bomb(bomb_2), .start(start_2));
+
+    assign fire  = fire_1;
+    assign bomb  = bomb_1;
+    assign fire2 = fire_2 & two;
+    assign bomb2 = bomb_2 & two;
+    assign start = start_1 | (start_2 & two) | pad_start_q;
+
+    reg [6:0] lost = 7'd0;
+    reg [6:0] hold = 7'd0;                // frames after giving the port back
+    reg [2:0] lost2 = 3'd0;
+
+    initial begin
+        ena = 1'b0; poll_tgl = 1'b0; two = 1'b0;
+        coin = 1'b0; both = 1'b0; sync_low = 1'b0;
+    end
+
+    always @(posedge clk) begin
+        if (rst || !allow) begin
+            ena <= 1'b0; lost <= 7'd0; hold <= 7'd0; two <= 1'b0; lost2 <= 3'd0;
+            coin <= 1'b0; pad_start_q <= 1'b0; both <= 1'b0;
+        end else begin
+            if (vb_rise && hold != 7'd0) hold <= hold - 7'd1;
+            if (!ena) begin
+                if (id_seen && hold == 7'd0) begin ena <= 1'b1; lost <= 7'd0; end
+                two <= 1'b0; lost2 <= 3'd0;
+                coin <= 1'b0; pad_start_q <= 1'b0; both <= 1'b0;
+            end else if (done) begin
+                coin        <= pad_coin;
+                pad_start_q <= pad_start;
+                both        <= pad_ok && !pad_buttons[15];
+                // second gun: there while port 1 answers as a GunCon
+                if (upd2) begin
+                    if (ok2) begin two <= 1'b1; lost2 <= 3'd0; end
+                    else if (two) begin
+                        if (lost2 == 3'(LOST2 - 1)) two <= 1'b0;
+                        lost2 <= lost2 + 3'd1;
+                    end
+                end
+                // first gun gone?
+                if (upd1) begin
+                    if (ok) lost <= 7'd0;
+                    else if (lost == 7'(LOST_POLLS - 1)) begin
+                        ena <= 1'b0; hold <= 7'(HOLDOFF);
+                    end else lost <= lost + 7'd1;
+                end
+            end
+        end
+    end
+endmodule
+
+// One gun: buttons and position of its last read, with its own centre calibration.
+module analogizer_gun #(
+    parameter integer X_ORG = 82,
+    parameter integer Y_ORG = 21
+)(
+    input  wire        clk,
+    input  wire        clr,              // no gun in use: buttons released
+    input  wire        upd,              // this gun has just been read (pulse)
+    input  wire        ok,
+    input  wire [15:0] buttons,          // active low
+    input  wire [15:0] x,
+    input  wire [15:0] y,
+    input  wire        cal,              // a calibrate button is held
+    output reg  [7:0]  aim_x,
+    output reg  [7:0]  aim_y,
+    output reg         fire,
+    output reg         bomb,
+    output reg         start
+);
     // ------------------------------------------------- screen position of the last shot
     wire signed [11:0] dx = $signed({2'b00, x[9:0]}) - 12'(X_ORG);
     wire signed [11:0] dy = $signed({3'b000, y[8:0]}) - 12'(Y_ORG);
@@ -101,70 +204,46 @@ module analogizer_guncon #(
 
     wire trig_n = buttons[13], a_n = buttons[3], b_n = buttons[14];
     wire trig = ok & ~trig_n, side_a = ok & ~a_n, side_b = ok & ~b_n;
-
-    // pad in port 1: the controls that are not the gun's
-    wire pad_coin  = pad_ok & ~pad_buttons[0];       // Select
-    wire pad_start = pad_ok & ~pad_buttons[3];       // Start
-    wire pad_cal   = pad_ok & ~pad_buttons[12];      // Triangle
-
-    wire cal = pad_cal | cal_btn;
     wire cal_pull = cal && trig && !trig_q;          // a new trigger pull while calibrating
 
-    reg [6:0] lost = 7'd0;
-    reg [6:0] hold = 7'd0;                // frames after giving the port back
     reg       trig_q = 1'b0;
     reg       cal_pend = 1'b0;            // calibration shot waiting for a lit reading
     reg       cal_shot = 1'b0;            // that trigger pull is still held: not fired
     reg [2:0] cal_wait = 3'd0;
 
     initial begin
-        ena = 1'b0; poll_tgl = 1'b0; aim_x = 8'd128; aim_y = 8'd128;
-        fire = 1'b0; bomb = 1'b0; coin = 1'b0; start = 1'b0; both = 1'b0; sync_low = 1'b0;
+        aim_x = 8'd128; aim_y = 8'd128; fire = 1'b0; bomb = 1'b0; start = 1'b0;
     end
 
     always @(posedge clk) begin
-        if (rst || !allow) begin
-            ena <= 1'b0; lost <= 7'd0; hold <= 7'd0; trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
-            fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0; both <= 1'b0;
-        end else begin
-            if (vb_rise && hold != 7'd0) hold <= hold - 7'd1;
-            if (!ena) begin
-                if (id_seen && hold == 7'd0) begin ena <= 1'b1; lost <= 7'd0; end
-                fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0; both <= 1'b0;
-                trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
-            end else if (done) begin
-                trig_q <= trig;
-                // buttons
-                coin  <= pad_coin;
-                start <= side_b || pad_start;
-                if (!trig)         cal_shot <= 1'b0;
-                else if (cal_pull) cal_shot <= 1'b1;
-                fire  <= trig && !cal && !cal_shot;
-                bomb  <= side_a;
-                both  <= pad_ok && !pad_buttons[15];
-                if (cal_pull) begin cal_pend <= 1'b1; cal_wait <= 3'd4; end
-                else if (cal_pend) begin
-                    cal_wait <= cal_wait - 3'd1;
-                    if (cal_wait == 3'd1) cal_pend <= 1'b0;
+        if (clr) begin
+            trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
+            fire <= 1'b0; bomb <= 1'b0; start <= 1'b0;
+        end else if (upd) begin
+            trig_q <= trig;
+            // buttons
+            if (!trig)         cal_shot <= 1'b0;
+            else if (cal_pull) cal_shot <= 1'b1;
+            fire  <= trig && !cal && !cal_shot;
+            bomb  <= side_a;
+            start <= side_b;
+            if (cal_pull) begin cal_pend <= 1'b1; cal_wait <= 3'd4; end
+            else if (cal_pend) begin
+                cal_wait <= cal_wait - 3'd1;
+                if (cal_wait == 3'd1) cal_pend <= 1'b0;
+            end
+            // position
+            if (seen) begin
+                if (cal_pend || cal_pull) begin
+                    cal_pend <= 1'b0;
+                    cal_x <= 12'sd128 - raw_x;
+                    cal_y <= 12'sd128 - raw_y;
+                    aim_x <= 8'd128;
+                    aim_y <= 8'd128;
+                end else begin
+                    aim_x <= clamp8(raw_x + cal_x);
+                    aim_y <= clamp8(raw_y + cal_y);
                 end
-                // position
-                if (seen) begin
-                    if (cal_pend || cal_pull) begin
-                        cal_pend <= 1'b0;
-                        cal_x <= 12'sd128 - raw_x;
-                        cal_y <= 12'sd128 - raw_y;
-                        aim_x <= 8'd128;
-                        aim_y <= 8'd128;
-                    end else begin
-                        aim_x <= clamp8(raw_x + cal_x);
-                        aim_y <= clamp8(raw_y + cal_y);
-                    end
-                end
-                // gone?
-                if (ok) lost <= 7'd0;
-                else if (lost == 7'(LOST_POLLS - 1)) begin
-                    ena <= 1'b0; hold <= 7'(HOLDOFF);
-                end else lost <= lost + 7'd1;
             end
         end
     end

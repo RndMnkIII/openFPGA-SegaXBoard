@@ -20,8 +20,11 @@
 //     D-pad alone, so a deflected stick is not also a full-lock digital press.
 //   * pocket_blank_screen request for the Pocket LCD.
 //   * GunCon on SNAC PSX port 2 while gun_game is set (analogizer_guncon.sv): aim,
-//     buttons and the sync line of the gun; a pad in port 1 gives coin and start. While a gun is in use the Pocket controller
-//     words pass through unchanged and the gun's controls come out on gun_*.
+//     buttons and the sync line of the gun; a pad in port 1 gives coin and start, and a
+//     second GunCon there is player 2. While a gun is in use the Pocket controller words
+//     pass through unchanged and the gun's controls come out on gun_*.
+//   * Gun games with two N64 or PSX pads: the words of both reach the console; on an N64
+//     pad Z becomes A (the trigger) and C-down becomes Select (the coin).
 //
 //
 // Video input: the core's native raster in its own system clock domain
@@ -112,6 +115,11 @@ module analogizer_layer #(
     output wire        gun_coin,
     output wire        gun_start,
     output wire        gun_both,              // pad Square: both MISSILE buttons
+    output wire        gun_two,               // a second GunCon is in use (player 2)
+    output wire [7:0]  gun_aim2_x,
+    output wire [7:0]  gun_aim2_y,
+    output wire        gun_fire2,
+    output wire        gun_bomb2,
     output wire        gun_sync_low,          // 1: pull the gun's sync line low (open drain)
 
     // ------------------------------------------------------ cartridge port
@@ -194,15 +202,19 @@ wire [31:0] p1_joy, p2_joy;
 wire        gun_allow = gun_game & analogizer_ena & (snac_game_cont_type[4:2] == 3'b100);   // 0x10..0x13
 wire        gun_poll_tgl, gun_done_tgl, gun_seen, gun_ok, gun_pad_ok;
 wire [15:0] gun_btn, gun_x, gun_y, gun_pad_btn;
+wire        gun_upd1, gun_upd2, gun_ok2;
+wire [15:0] gun_btn2, gun_x2, gun_y2;
 
 analogizer_guncon #(.X_ORG(GUN_X_ORG), .Y_ORG(GUN_Y_ORG)) guncon (
     .clk(clk_vid), .rst(rst_apf), .allow(gun_allow), .id_seen(gun_seen),
     .ena(gun_active), .poll_tgl(gun_poll_tgl),
-    .done_tgl(gun_done_tgl), .ok(gun_ok), .buttons(gun_btn), .x(gun_x), .y(gun_y),
+    .done_tgl(gun_done_tgl), .upd1(gun_upd1), .ok(gun_ok), .buttons(gun_btn), .x(gun_x), .y(gun_y),
+    .upd2(gun_upd2), .ok2(gun_ok2), .buttons2(gun_btn2), .x2(gun_x2), .y2(gun_y2),
     .pad_ok(gun_pad_ok), .pad_buttons(gun_pad_btn), .cal_btn(gun_cal_btn),
     .hs(hs), .vs(vs), .vblank(vblank),
     .aim_x(gun_aim_x), .aim_y(gun_aim_y),
     .fire(gun_fire), .bomb(gun_bomb), .coin(gun_coin), .start(gun_start), .both(gun_both),
+    .two(gun_two), .aim2_x(gun_aim2_x), .aim2_y(gun_aim2_y), .fire2(gun_fire2), .bomb2(gun_bomb2),
     .sync_low(gun_sync_low)
 );
 
@@ -299,7 +311,13 @@ openFPGA_Pocket_Analogizer #(
     .o_gun_x                   ( gun_x                 ),
     .o_gun_y                   ( gun_y                 ),
     .o_gun_pad_ok              ( gun_pad_ok            ),
-    .o_gun_pad_btn             ( gun_pad_btn           )
+    .o_gun_pad_btn             ( gun_pad_btn           ),
+    .o_gun_upd1                ( gun_upd1              ),
+    .o_gun_upd2                ( gun_upd2              ),
+    .o_gun_ok2                 ( gun_ok2               ),
+    .o_gun_btn2                ( gun_btn2              ),
+    .o_gun_x2                  ( gun_x2                ),
+    .o_gun_y2                  ( gun_y2                )
 );
 
 // ---------------------------------------------------------------------------
@@ -316,6 +334,7 @@ wire [3:0]  cont_assign_74;
 wire        ana_ena_74;
 wire        stick_analog_74;
 wire        gun_active_74;
+wire        gun_game_74;
 
 analogizer_synch #(.WIDTH(16)) p1b_s (.i(p1_btn), .o(p1_btn_74), .clk(clk_74a), .rise(), .fall());
 analogizer_synch #(.WIDTH(16)) p2b_s (.i(p2_btn), .o(p2_btn_74), .clk(clk_74a), .rise(), .fall());
@@ -323,8 +342,8 @@ analogizer_synch #(.WIDTH(16)) p3b_s (.i(p3_btn), .o(p3_btn_74), .clk(clk_74a), 
 analogizer_synch #(.WIDTH(16)) p4b_s (.i(p4_btn), .o(p4_btn_74), .clk(clk_74a), .rise(), .fall());
 analogizer_synch #(.WIDTH(32)) p1j_s (.i(p1_joy), .o(p1_joy_74), .clk(clk_74a), .rise(), .fall());
 analogizer_synch #(.WIDTH(32)) p2j_s (.i(p2_joy), .o(p2_joy_74), .clk(clk_74a), .rise(), .fall());
-analogizer_synch #(.WIDTH(12)) cfg_s (.i({gun_active, stick_analog, analogizer_ena, snac_cont_assignment, snac_game_cont_type}),
-                             .o({gun_active_74, stick_analog_74, ana_ena_74, cont_assign_74, cont_type_74}), .clk(clk_74a), .rise(), .fall());
+analogizer_synch #(.WIDTH(13)) cfg_s (.i({gun_game, gun_active, stick_analog, analogizer_ena, snac_cont_assignment, snac_game_cont_type}),
+                             .o({gun_game_74, gun_active_74, stick_analog_74, ana_ena_74, cont_assign_74, cont_type_74}), .clk(clk_74a), .rise(), .fall());
 
 wire snac_is_psx_analog = (cont_type_74 == 5'h12) || (cont_type_74 == 5'h13);
 wire snac_is_n64        = (cont_type_74 == 5'h15);
@@ -362,8 +381,17 @@ function automatic [31:0] snac_stick(input [31:0] joy, input n64);
 endfunction
 
 wire psx_stick_dirs = snac_is_psx_analog & ~stick_analog_74;
-wire [15:0] snac_p1 = snac_pad(p1_btn_74, p1_joy_74, psx_stick_dirs);
-wire [15:0] snac_p2 = snac_pad(p2_btn_74, p2_joy_74, psx_stick_dirs);
+// Gun games on an N64 pad, so that everything is within reach of the grip: Z (Select
+// elsewhere) is the trigger, A, and C-down (L2 elsewhere) takes its place as Select.
+function automatic [15:0] n64_gun(input [15:0] b);
+    n64_gun = {b[15], b[10], b[13:11], 1'b0, b[9:5], b[4] | b[14], b[3:0]};
+endfunction
+
+wire n64_as_gun = snac_is_n64 & gun_game_74;
+wire [15:0] word_p1 = snac_pad(p1_btn_74, p1_joy_74, psx_stick_dirs);
+wire [15:0] word_p2 = snac_pad(p2_btn_74, p2_joy_74, psx_stick_dirs);
+wire [15:0] snac_p1 = n64_as_gun ? n64_gun(word_p1) : word_p1;
+wire [15:0] snac_p2 = n64_as_gun ? n64_gun(word_p2) : word_p2;
 wire [31:0] stick_p1 = snac_stick(p1_joy_74, snac_is_n64);
 wire [31:0] stick_p2 = snac_stick(p2_joy_74, snac_is_n64);
 

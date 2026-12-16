@@ -101,6 +101,21 @@ module tb_layer;
         set(1, 5'h15, 2'd0, 1'b0);
         check("N64: module told to mirror the stick", {31'd0, dut.analogizer.stick_dirs_seen}, 32'd1);
 
+        // N64 pads in a gun game: Z (select) is the trigger (A), C-down (L2) is the coin (select)
+        set(1, 5'h15, 2'd2, 1'b1);
+        dut.analogizer.p1b = 16'h4000; dut.analogizer.p2b = 16'h0400; settle();
+        check("N64, other game: Z stays select", o1, 32'h1000_4000);
+        check("N64, other game: C-down stays L2", o2, 32'h2000_0400);
+        gun_game = 1'b1; settle();
+        check("N64 gun game: Z is A", o1, 32'h1000_0010);
+        check("N64 gun game: C-down is select", o2, 32'h2000_4000);
+        dut.analogizer.p1b = 16'hBBEF; settle();        // everything but Z, C-down and A
+        check("N64 gun game: other buttons kept", o1, 32'h1000_BBEF);
+        set(1, 5'h12, 2'd2, 1'b1);
+        dut.analogizer.p1b = 16'h4400; settle();
+        check("PSX pad in a gun game: not remapped", o1, 32'h1000_4400);
+        gun_game = 1'b0; dut.analogizer.p1b = 16'h0011; dut.analogizer.p2b = 16'h0028; settle();
+
         // GunCon: only in a gun game with a PSX type; then the Pocket words pass through
         gun_game = 1'b0; set(1, 5'h11, 2'd0, 1'b0); gun_seen_pulse();
         check("gun: not a gun game", {31'd0, gun_active}, 32'd0);

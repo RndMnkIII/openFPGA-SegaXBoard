@@ -245,7 +245,7 @@ import xb_pkg::*;
 // the SNAC pads merged in (both clk_74a)
 wire        ana_bridge_hit;
 wire [31:0] ana_bridge_rd_data;
-wire [31:0] cont1_key_mix, cont1_joy_mix;
+wire [31:0] cont1_key_mix, cont1_joy_mix, cont2_key_mix, cont2_joy_mix;
 // backup RAM save window (0x4xxxxxxx), pocket_nvram below
 wire        nv_hit;
 wire [31:0] nv_rd_data;
@@ -344,18 +344,36 @@ wire [7:0] ay=axis(joy_b[15:8],invert_y && !board_desc.gun_inputs);
 wire [7:0] at_y=axis(joy_b[31:24],invert_t);
 
 // GunCon (SNAC PSX port 2): while it is in use, aim, fire and bomb are only the gun's. Coin,
-// start, service and test come from the Pocket's Select/Start (with the gun's A button and
+// start, service and test come from the Pocket's Select/Start (with the gun's B button and
 // the Select/Start of a pad in port 1 added), and Pocket X calibrates.
 wire gun_active, gun_fire, gun_bomb, gun_coin, gun_start, gun_both;
-wire [7:0] gun_aim_x, gun_aim_y;
-wire [15:0] pad_in = !gun_active ? pad :
+wire gun2_active, gun2_fire, gun2_bomb;
+wire [7:0] gun_aim_x, gun_aim_y, gun2_aim_x, gun2_aim_y;
+
+// Line of Fire with a gamepad: R and R2 also fire and L also throws grenades, so a PSX or N64
+// pad has them under the fingers that hold it.
+wire        gun_pads = board_desc.gun_inputs;
+wire        pad_fire = pad[4] | (gun_pads & (pad[9] | pad[11]));
+wire        pad_bomb = pad[5] | (gun_pads & pad[8]);
+wire [15:0] pad_in = !gun_active ? {pad[15:6], pad_bomb, pad_fire, pad[3:0]} :
                      {pad[15] | gun_start, pad[14] | gun_coin, pad[13:6], gun_bomb, gun_fire, pad[3:0]};
 
-// Line of Fire: Y (or Square of the pad in port 1) holds the MISSILE buttons of both players.
-// The game leaves its GUN ADJUSTMENT screen only with the two pressed together.
-wire        both_missiles = board_desc.gun_inputs && (pad[7] || gun_both);
-wire [15:0] p2_btn = {10'd0, both_missiles, 5'd0};
-wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,(pad_in[14] && diagnostics!=2),(pad_in[15] && diagnostics!=2),(pad_in[5] | both_missiles),pad_in[4],pad[0],pad[1],pad[2],pad[3]};
+// Player 2, only in Line of Fire: a second SNAC pad (assignment P1/P2), a second Pocket
+// controller or a second GunCon. The cabinet has one credit counter as set here (coin chute
+// "Single") and no start button, so its Select and Start join player 1's.
+reg [15:0] pad2_0=0, pad2=0;
+reg [31:0] joy2_a=0, joy2_b=0;
+always @(posedge clk_sys) begin pad2_0<=cont2_key_mix[15:0]; pad2<=pad2_0; joy2_a<=cont2_joy_mix; joy2_b<=joy2_a; end
+wire        p2_fire = gun2_active ? gun2_fire : pad2[4] | pad2[9] | pad2[11];
+wire        p2_bomb = gun2_active ? gun2_bomb : pad2[5] | pad2[8];
+wire        p2_coin = gun_pads & pad2[14], p2_start = gun_pads & pad2[15];
+
+// Line of Fire: Y (or Square of the pad) presses the MISSILE buttons of both players. The
+// game leaves its GUN ADJUSTMENT screen only with the two pressed together.
+wire        both_missiles = gun_pads && (pad[7] || pad2[7] || gun_both);
+wire [15:0] p2_btn = !gun_pads ? 16'd0 :
+                     {10'd0, p2_bomb | both_missiles, p2_fire, pad2[0], pad2[1], pad2[2], pad2[3]};
+wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,((pad_in[14] || p2_coin) && diagnostics!=2),((pad_in[15] || p2_start) && diagnostics!=2),(pad_in[5] | both_missiles),pad_in[4],pad[0],pad[1],pad[2],pad[3]};
 tile_store tiles(.clk(clk_sys),.load(ioctl_wr && ioctl_addr>=27'h5a0040 && ioctl_addr<27'h5d0040),.dest(ioctl_addr-27'h5a0040),.din(ioctl_dout),.busy(store_busy),.rst(por_rst),.playing(!reset),.*);
 wire DDRAM_BUSY,DDRAM_DOUT_READY,DDRAM_RD,DDRAM_WE;
 wire [7:0] DDRAM_BURSTCNT,DDRAM_BE;
@@ -512,11 +530,23 @@ end
 reg [7:0] dip_sync=8'hdd;
 always @(posedge clk_sys) dip_sync<=dips;
 // Stick axes of the core: the pad's, or the GunCon position in lightgun mode. Registered so the
-// sticks do not add a long combinational path through the core's crosshair logic.
-reg signed [7:0] core_stick_x=0, core_stick_y=0;
+// sticks do not add a long combinational path through the core's crosshair logic. The gun
+// cursor gets a dead zone: a stick resting a little off centre would make it creep.
+function automatic [7:0] rest(input [7:0] v);
+ rest = ($signed(v) > -8'sd12 && $signed(v) < 8'sd12) ? 8'd0 : v;
+endfunction
+wire analog2_on = gun_pads && controls!=0 && joy2_b!=0;
+wire [7:0] ax2 = analog2_on ? rest(joy2_b[7:0]  ^ 8'h80) : 8'd0;
+wire [7:0] ay2 = analog2_on ? rest(joy2_b[15:8] ^ 8'h80) : 8'd0;
+reg signed [7:0] core_stick_x=0, core_stick_y=0, core_stick2_x=0, core_stick2_y=0;
+reg p2_seen=0;   // player 2 has touched a control: show its crosshair
 always @(posedge clk_sys) begin
- core_stick_x <= gun_active ? $signed(gun_aim_x ^ 8'h80) : $signed(ax);
- core_stick_y <= gun_active ? $signed(gun_aim_y ^ 8'h80) : $signed(ay);
+ core_stick_x  <= gun_active  ? $signed(gun_aim_x  ^ 8'h80) : $signed(gun_pads ? rest(ax) : ax);
+ core_stick_y  <= gun_active  ? $signed(gun_aim_y  ^ 8'h80) : $signed(gun_pads ? rest(ay) : ay);
+ core_stick2_x <= gun2_active ? $signed(gun2_aim_x ^ 8'h80) : $signed(ax2);
+ core_stick2_y <= gun2_active ? $signed(gun2_aim_y ^ 8'h80) : $signed(ay2);
+ if (reset) p2_seen<=0;
+ else if (gun_pads && (p2_fire || p2_bomb || pad2[3:0]!=0 || ax2!=0 || ay2!=0)) p2_seen<=1;
 end
 wire signed [7:0] aimx=pad[2] ? -8'sd100 : pad[3] ? 8'sd100 : 8'd0;
 wire signed [7:0] aimy=pad[0] ? -8'sd100 : pad[1] ? 8'sd100 : 8'd0;
@@ -545,7 +575,7 @@ xb_core core (
     .p6_req(p6_req), .p6_addr(p6_addr), .p6_dout(p6_dout), .p6_ack(p6_ack),
     .p7_req(p7_req), .p7_addr(p7_addr), .p7_dout(p7_dout), .p7_ack(p7_ack),
     .p1_buttons(p1_btn), .p2_buttons(p2_btn),.aim1_x(aimx),.aim1_y(aimy),.aim2_x('0),.aim2_y('0),
-    .stick2_x('0),.stick2_y('0),.gun_mode(!gun_active),.speed1(cursor_speed),.speed2('0),.xhair_en(cross_on),
+    .stick2_x(core_stick2_x),.stick2_y(core_stick2_y),.gun_mode(!gun_active),.gun_mode2(!gun2_active),.speed1(cursor_speed),.speed2(cursor_speed),.xhair_en(cross_on),.xhair2_en(gun2_active || p2_seen),
     .stick_x(core_stick_x),.stick_y(core_stick_y),.throttle(at_y ^ 8'h80),.stick_mode(mode),
     .ana_curve(curve),.ana_range(span),.dpad_ramp(ramp_on),.stick_recenter(center_on),.ana_cal(calibrate),
     .dsw_a(freeplay ? 8'h00 : 8'hff),.dsw_b(dip_sync),.service(diagnostics==2 && pad_in[14]),.test(diagnostics==1 || (diagnostics==2 && pad_in[15])),.coin1(p1_btn[7]),.coin2('0),
@@ -614,9 +644,9 @@ analogizer_layer #(
     // core_bridge_cmd already accepts every data slot: the router is not used
     .slot_req ( 1'b0 ), .slot_id ( 16'd0 ), .core_slot_req (), .core_slot_ack ( 1'b1 ), .core_slot_ok ( 1'b1 ),
     .slot_ack (), .slot_ok (),
-    // single-player core
-    .cont1_key_in ( cont1_key ), .cont2_key_in ( cont2_key ), .cont1_key_out ( cont1_key_mix ), .cont2_key_out (),
-    .cont1_joy_in ( cont1_joy ), .cont2_joy_in ( cont2_joy ), .cont1_joy_out ( cont1_joy_mix ), .cont2_joy_out (),
+    // player 2 only plays Line of Fire
+    .cont1_key_in ( cont1_key ), .cont2_key_in ( cont2_key ), .cont1_key_out ( cont1_key_mix ), .cont2_key_out ( cont2_key_mix ),
+    .cont1_joy_in ( cont1_joy ), .cont2_joy_in ( cont2_joy ), .cont1_joy_out ( cont1_joy_mix ), .cont2_joy_out ( cont2_joy_mix ),
     .stick_analog ( stick_analog ), .snac_p3_key (), .snac_p4_key (),
 
     .clk_vid ( clk_sys ), .ce_pix ( ana_ce ),
@@ -627,6 +657,8 @@ analogizer_layer #(
     .gun_game ( board_desc.gun_inputs ), .gun_active ( gun_active ), .gun_cal_btn ( pad[6] ),
     .gun_aim_x ( gun_aim_x ), .gun_aim_y ( gun_aim_y ),
     .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_coin ( gun_coin ), .gun_start ( gun_start ), .gun_both ( gun_both ),
+    .gun_two ( gun2_active ), .gun_aim2_x ( gun2_aim_x ), .gun_aim2_y ( gun2_aim_y ),
+    .gun_fire2 ( gun2_fire ), .gun_bomb2 ( gun2_bomb ),
     .gun_sync_low ( gun_sync_low ),
 
     .cart_tran_bank2 ( cart_tran_bank2 ), .cart_tran_bank2_dir ( cart_tran_bank2_dir ),
