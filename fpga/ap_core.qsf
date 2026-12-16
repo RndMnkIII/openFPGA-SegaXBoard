@@ -822,4 +822,4 @@ set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to cram1_ub_n
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to cram1_lb_n
 set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to cram0_dq[*]
 set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to cram1_dq[*]
-set_global_assignment -name SEED 2
+set_global_assignment -name SEED 3
