@@ -83,7 +83,7 @@ jobs:
           bash tools/analogizer_ci/quartus.sh "quartus_sta -t /build/tools/analogizer_ci/report_failing_paths.tcl ap_core"
           sudo chown -R "$USER" fpga
           python3 tools/analogizer_ci/annotate.py error "Worst setup paths (slow 85C)" fpga/timing_dump/slow85_setup_summary.txt
-          python3 tools/analogizer_ci/annotate.py error "Worst path in detail" fpga/timing_dump/slow85_setup_full.txt "^; [^ ]"
+          python3 tools/analogizer_ci/annotate.py error "Worst path in detail" fpga/timing_dump/slow85_setup_full.txt "Location|FF_|DDIO|IOOBUF|PIN_|Slack"
           echo "::error::Timing is not met: no bitstream is packaged."
           exit 1
       - name: Reverse the bitstream

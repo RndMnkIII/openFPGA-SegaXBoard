@@ -25,6 +25,9 @@
 //  RISING EDGE; the address (and write data/be) is sampled on that edge.
 //  Requesters are single-outstanding. ack is stretched to 2 clk_ram cycles
 //  so clk_sys-domain requesters sample it exactly once.
+//
+//  Modified by @RndMnkIII, 2026-12-16 (Analogizer build): synthesis attribute on
+//  SDRAM_BA so that its register can be packed at the pin and meets timing.
 //============================================================================
 
 module sdram (
@@ -34,6 +37,8 @@ module sdram (
 
     inout      [15:0] SDRAM_DQ,
     output reg [12:0] SDRAM_A,
+    // no synchronous clear/load on this register: the I/O cell cannot hold it with them
+    (* altera_attribute = "-name ALLOW_SYNCH_CTRL_USAGE OFF" *)
     output reg  [1:0] SDRAM_BA,
     output            SDRAM_DQML,
     output            SDRAM_DQMH,
