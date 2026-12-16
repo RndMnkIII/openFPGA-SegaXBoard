@@ -137,11 +137,11 @@ detection by the pad reader (port 2 only), the conversion to this game's gun ran
 
 ## Build
 
-Built by `.github/workflows/analogizer-build.yml` (Quartus Prime Lite 23.1std.1; artifacts only, no release) on 2026-12-16, GunCon included:
+Built by `.github/workflows/analogizer-build.yml` (Quartus Prime Lite 23.1std.1; artifacts only, no release) on 2026-12-16, GunCon (port 2) and port 1 pad included:
 
 | | Released v0.1.2 | With Analogizer |
 |---|---|---|
-| ALMs (of 18,480) | 14,325 | 16,178 (88 %) |
+| ALMs (of 18,480) | 14,325 | 16,181 (88 %) |
 | M10K blocks (of 308) | 217 | 230 (75 %) |
 | Worst setup slack (with Analogizer: slow corners) | +0.376 ns | +0.267 ns |
 
