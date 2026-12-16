@@ -6,7 +6,7 @@ The core is distributed under GPLv3. See LICENSE and individual file headers. Th
 
 ## Analogizer support
 
-Added on 2026-12-15 by RndMnkIII (Javier): the [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) adapter layer in `fpga/analogizer/`, which includes openFPGA_Pocket_Analogizer and the third-party video and controller modules named in its file headers. See [Analogizer.md](Analogizer.md). The GunCon support added on 2026-12-16 uses `guncon_sio.sv` from RndMnkIII's Analogizer Toolbox.
+Added on 2026-12-15 by RndMnkIII (Javier): the [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) adapter layer in `fpga/analogizer/`, which includes openFPGA_Pocket_Analogizer and the third-party video and controller modules named in its file headers. See [Analogizer.md](Analogizer.md). The GunCon support added on 2026-12-16 uses `guncon_sio.sv` from RndMnkIII's Analogizer Toolbox, modified here to read the gun on port 2 and a pad on port 1.
 
 ## Upstream acknowledgments
 

@@ -5,21 +5,26 @@
 //
 //  * 'allow' (gun game and a PSX SNAC type) puts the composite sync on 'sync_low' so
 //    the gun can measure the beam.
-//  * The normal PSX reader reports 'id_seen' when a device answers with ID 0x63. Only
-//    then 'ena' hands the port to guncon_sio.sv, polled once per frame after the last
-//    visible line. After LOST_POLLS failed polls the port goes back to the pad reader.
+//  * The gun goes in SNAC port 2. The normal PSX reader reports 'id_seen' when port 2
+//    answers with ID 0x63. Only then 'ena' hands the pins to guncon_sio.sv, polled once
+//    per frame after the last visible line: the gun (port 2) and then a normal pad in
+//    port 1. After LOST_POLLS failed gun polls the pins go back to the pad reader.
 //  * Position: 0..255 per axis, as the game's gun ADC (MAME lightgun ports):
 //        aim_x = (X - X_ORG) * 5/8      X counts 8 MHz periods from the hsync edge
 //        aim_y = (Y - Y_ORG) * 8/7      Y counts lines from the vsync edge
 //    The factors are for 320x224 at 6.25 MHz. Without light the last position is kept.
-//  * Buttons: trigger = fire, B = bomb, A = coin (tap) and start (held).
-//    A held + trigger: shoot the centre of the screen to calibrate (not fired in game).
+//  * Gun: trigger = fire, B = bomb, A = coin (tap) and start (held).
+//  * Pad in port 1: Select = coin, Start = start, Triangle = calibrate. Its other
+//    buttons do nothing: aim, fire and bomb are the gun's only. core_top.sv does the
+//    same with the Pocket buttons (Select, Start, X = 'cal_btn').
+//  * Calibration: hold A (gun), Triangle (pad) or X (Pocket) and shoot the centre of
+//    the screen. That trigger pull is not fired in game.
 `default_nettype none
 
 module analogizer_guncon #(
     parameter integer X_ORG      = 82,   // 8 MHz periods from the hsync edge to pixel 0
     parameter integer Y_ORG      = 21,   // lines from the vsync edge to line 0
-    parameter integer LOST_POLLS = 64,   // must exceed guncon_sio's port alternation (2 x 16)
+    parameter integer LOST_POLLS = 64,   // failed gun polls before giving the pins back
     parameter integer HOLDOFF    = 32    // frames ignoring 'id_seen' after giving the port back
 )(
     input  wire        clk,
@@ -35,6 +40,9 @@ module analogizer_guncon #(
     input  wire [15:0] buttons,          // active low
     input  wire [15:0] x,
     input  wire [15:0] y,
+    input  wire        pad_ok,           // normal pad in port 1
+    input  wire [15:0] pad_buttons,      // active low
+    input  wire        cal_btn,          // calibrate button of the console (active high)
 
     // raster sent to the CRT (active high)
     input  wire        hs,
@@ -91,11 +99,20 @@ module analogizer_guncon #(
     wire trig_n = buttons[13], a_n = buttons[3], b_n = buttons[14];
     wire trig = ok & ~trig_n, side_a = ok & ~a_n, side_b = ok & ~b_n;
 
+    // pad in port 1: the controls that are not the gun's
+    wire pad_coin  = pad_ok & ~pad_buttons[0];       // Select
+    wire pad_start = pad_ok & ~pad_buttons[3];       // Start
+    wire pad_cal   = pad_ok & ~pad_buttons[12];      // Triangle
+
+    wire cal = side_a | pad_cal | cal_btn;
+    wire cal_pull = cal && trig && !trig_q;          // a new trigger pull while calibrating
+
     reg [6:0] lost = 7'd0;
     reg [6:0] hold = 7'd0;                // frames after giving the port back
     reg [5:0] a_frames = 6'd0;
     reg       trig_q = 1'b0;
     reg       cal_pend = 1'b0;            // calibration shot waiting for a lit reading
+    reg       cal_shot = 1'b0;            // that trigger pull is still held: not fired
     reg [2:0] cal_wait = 3'd0;
 
     initial begin
@@ -105,32 +122,33 @@ module analogizer_guncon #(
 
     always @(posedge clk) begin
         if (rst || !allow) begin
-            ena <= 1'b0; lost <= 7'd0; hold <= 7'd0; a_frames <= 6'd0; trig_q <= 1'b0; cal_pend <= 1'b0;
+            ena <= 1'b0; lost <= 7'd0; hold <= 7'd0; a_frames <= 6'd0; trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
             fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0;
         end else begin
             if (vb_rise && hold != 7'd0) hold <= hold - 7'd1;
             if (!ena) begin
                 if (id_seen && hold == 7'd0) begin ena <= 1'b1; lost <= 7'd0; end
                 fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0;
-                a_frames <= 6'd0; trig_q <= 1'b0; cal_pend <= 1'b0;
+                a_frames <= 6'd0; trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
             end else if (done) begin
                 trig_q <= trig;
                 // buttons
                 if (!side_a)                a_frames <= 6'd0;
                 else if (a_frames != 6'd63) a_frames <= a_frames + 6'd1;
-                coin  <= side_a && a_frames < 6'd6;
-                start <= side_a && a_frames >= 6'd30;
-                fire  <= trig && !side_a;
+                coin  <= (side_a && a_frames < 6'd6) || pad_coin;
+                start <= (side_a && a_frames >= 6'd30) || pad_start;
+                if (!trig)         cal_shot <= 1'b0;
+                else if (cal_pull) cal_shot <= 1'b1;
+                fire  <= trig && !cal && !cal_shot;
                 bomb  <= side_b;
-                // calibration shot: A held and a new trigger pull
-                if (side_a && trig && !trig_q) begin cal_pend <= 1'b1; cal_wait <= 3'd4; end
+                if (cal_pull) begin cal_pend <= 1'b1; cal_wait <= 3'd4; end
                 else if (cal_pend) begin
                     cal_wait <= cal_wait - 3'd1;
                     if (cal_wait == 3'd1) cal_pend <= 1'b0;
                 end
                 // position
                 if (seen) begin
-                    if (cal_pend || (side_a && trig && !trig_q)) begin
+                    if (cal_pend || cal_pull) begin
                         cal_pend <= 1'b0;
                         cal_x <= 12'sd128 - raw_x;
                         cal_y <= 12'sd128 - raw_y;

@@ -2,6 +2,10 @@
 
 # EmDav Sega X Board v0.1.2
 
+[![Analogizer](https://img.shields.io/badge/ANALOGIZER-Setup_guide-d97706?style=for-the-badge)](Analogizer.md)
+
+**Using an Analogizer? Read the [Analogizer guide](Analogizer.md):** video outputs, SNAC controllers and the GunCon.
+
 Open **Arcade Multi > Sega X Board** for the nine-game collection or choose any game directly under **Arcade**. Enable platform grouping on your Pocket to see both categories.
 
 [Download the Pocket release](https://github.com/emdavfpga-code/openFPGA-SegaXBoard/releases/tag/v0.1.2)
@@ -45,7 +49,23 @@ Press the Analogue button and open **Core Settings**. Service Mode defaults to O
 
 ## Analogizer
 
-This branch adds [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) support: analog video (RGBS, RGsB, YPbPr, Y/C and 31 kHz) and SNAC controllers, including analog sticks and a GunCon light gun for Line of Fire. It builds and meets timing, but is not tested on hardware yet. Remove any game cartridge before using it. See [Analogizer.md](Analogizer.md). Analogizer by [RndMnkIII](https://x.com/RndMnkIII).
+This branch adds [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) support: analog video (RGBS, RGsB, YPbPr, Y/C and 31 kHz) and SNAC controllers, including analog sticks and a GunCon light gun for Line of Fire. It builds and meets timing, but is not tested on hardware yet. Remove any game cartridge before using it. Analogizer by [RndMnkIII](https://x.com/RndMnkIII).
+
+The full instructions are in the **[Analogizer guide](Analogizer.md)**.
+
+### GunCon (Line of Fire)
+
+With a PlayStation SNAC type selected, plug the GunCon into **port 2** of the SNAC adapter (a 15 kHz CRT and the gun sync cable on the link port are required). A normal PlayStation pad in **port 1** is optional.
+
+| Function | GunCon (port 2) | Pad (port 1) | Pocket |
+|---|---|---|---|
+| Aim, fire, bomb | Point, trigger, B | – | – |
+| Insert credit | A, short press | Select | Select |
+| Start | A, held | Start | Start |
+| Calibrate (hold, aim at the centre, pull the trigger) | A | Triangle | X |
+| Service / Test (Service Mode = Navigate) | A short / held | Select / Start | Select / Start |
+
+This applies only while a GunCon is in use; in every other case the controls work as usual. Details in [Analogizer.md](Analogizer.md#guncon-light-gun-line-of-fire).
 
 ## Core Settings
 

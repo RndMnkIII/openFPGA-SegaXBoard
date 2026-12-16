@@ -1,5 +1,5 @@
 // Modified 2026-12-15 by Javier (RndMnkIII), Sega X Board port: a digital pad (ID 0x41) selected as an analog type reads centred sticks. See Analogizer.md.
-// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: o_gun_seen reports a GunCon (ID 0x63), which reads centred sticks. See Analogizer.md.
+// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: o_gun_seen reports a GunCon (ID 0x63) in port 2, which reads centred sticks. See Analogizer.md.
 
 // convert dualshock to Analogizer Analogue Pocket format
 // @RndMnkIII. 11/2024
@@ -77,7 +77,8 @@ module analogizer_psx #(parameter MASTER_CLK_FREQ=50_000_000) (
 		no_gamepad <= (&RXD_ID) & (&rx0); //both are FF no device detected
 		att1r <= PSX_ATT1;
 		att2r <= PSX_ATT2;
-		o_gun_seen <= ((~att1r & PSX_ATT1) | (~att2r & PSX_ATT2)) & ~no_gamepad & (RXD_ID == 8'h63);
+		//the GunCon is only taken from port 2: port 1 is for a normal pad
+		o_gun_seen <= (~att2r & PSX_ATT2) & ~no_gamepad & (RXD_ID == 8'h63);
 		//send_bytes1_stb <= 0;
 		//send_bytes2_stb <= 0;
 

@@ -335,10 +335,13 @@ wire [7:0] ax=axis(joy_b[7:0],1'b0);
 wire [7:0] ay=axis(joy_b[15:8],invert_y && !board_desc.gun_inputs);
 wire [7:0] at_y=axis(joy_b[31:24],invert_t);
 
-// GunCon (SNAC PSX): its buttons add to the Pocket's and its position replaces the cursor.
+// GunCon (SNAC PSX port 2): while it is in use, aim, fire and bomb are only the gun's. Coin,
+// start, service and test come from the Pocket's Select/Start (with the gun's A button and
+// the Select/Start of a pad in port 1 added), and Pocket X calibrates.
 wire gun_active, gun_fire, gun_bomb, gun_coin, gun_start;
 wire [7:0] gun_aim_x, gun_aim_y;
-wire [15:0] pad_in = pad | {gun_start, gun_coin, 8'd0, gun_bomb, gun_fire, 4'd0};
+wire [15:0] pad_in = !gun_active ? pad :
+                     {pad[15] | gun_start, pad[14] | gun_coin, pad[13:6], gun_bomb, gun_fire, pad[3:0]};
 
 wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,(pad_in[14] && diagnostics!=2),(pad_in[15] && diagnostics!=2),pad_in[5],pad_in[4],pad[0],pad[1],pad[2],pad[3]};
 tile_store tiles(.clk(clk_sys),.load(ioctl_wr && ioctl_addr>=27'h5a0040 && ioctl_addr<27'h5d0040),.dest(ioctl_addr-27'h5a0040),.din(ioctl_dout),.busy(store_busy),.rst(por_rst),.playing(!reset),.*);
@@ -525,7 +528,7 @@ xb_core core (
     .stick2_x('0),.stick2_y('0),.gun_mode(!gun_active),.speed1(cursor_speed),.speed2('0),.xhair_en(cross_on),
     .stick_x(core_stick_x),.stick_y(core_stick_y),.throttle(at_y ^ 8'h80),.stick_mode(mode),
     .ana_curve(curve),.ana_range(span),.dpad_ramp(ramp_on),.stick_recenter(center_on),.ana_cal(calibrate),
-    .dsw_a(freeplay ? 8'h00 : 8'hff),.dsw_b(dip_sync),.service(diagnostics==2 && pad[14]),.test(diagnostics==1 || (diagnostics==2 && pad[15])),.coin1(p1_btn[7]),.coin2('0),
+    .dsw_a(freeplay ? 8'h00 : 8'hff),.dsw_b(dip_sync),.service(diagnostics==2 && pad_in[14]),.test(diagnostics==1 || (diagnostics==2 && pad_in[15])),.coin1(p1_btn[7]),.coin2('0),
     .nv_download('0),.nv_upload('0),.nv_wr('0),.nv_rd('0),.nv_addr('0),.nv_din('0),
     .hs_addr('0),.hs_din('0),.hs_write('0),.hs_rd('0),.hs_wr('0),
     .r(r),.g(g),.b(b),.ce_vid(ce_pix),.hs(hs),.vs(vs),.hb(hb),.vb(vb),.audio_l(aud_l),.audio_r(aud_r));
@@ -601,7 +604,7 @@ analogizer_layer #(
     .hs ( ana_hs ), .vs ( ana_vs ), .hblank ( ana_hb ), .vblank ( ana_vb ),
     .pocket_blank_screen ( ana_pocket_blank ),
 
-    .gun_game ( board_desc.gun_inputs ), .gun_active ( gun_active ),
+    .gun_game ( board_desc.gun_inputs ), .gun_active ( gun_active ), .gun_cal_btn ( pad[6] ),
     .gun_aim_x ( gun_aim_x ), .gun_aim_y ( gun_aim_y ),
     .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_coin ( gun_coin ), .gun_start ( gun_start ),
     .gun_sync_low ( gun_sync_low ),

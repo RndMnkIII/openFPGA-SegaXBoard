@@ -1,5 +1,5 @@
 // Modified 2026-12-15 by Javier (RndMnkIII), Sega X Board port: input i_n64_stick_dirs passed to the N64 module. See Analogizer.md.
-// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: GunCon on the PSX pins (guncon_sio.sv), as in Analogizer Toolbox. See Analogizer.md.
+// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: GunCon on the PSX pins (guncon_sio.sv), as in Analogizer Toolbox, with a pad in port 1. See Analogizer.md.
 //This module encapsulates all Analogizer adapter SNAC controllers
 // Original work by @RndMnkIII. 
 // Date: 01/2024 
@@ -133,7 +133,9 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
     output wire              o_gun_ok,
     output wire [15:0]       o_gun_btn,
     output wire [15:0]       o_gun_x,
-    output wire [15:0]       o_gun_y
+    output wire [15:0]       o_gun_y,
+    output wire              o_gun_pad_ok,       // normal pad in port 1, read with the gun
+    output wire [15:0]       o_gun_pad_btn       // active low
 ); 
     //
     logic SNAC_OUT1 ; //cart_tran_bank1[6]                                           D-
@@ -455,13 +457,14 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
     );
     //assign PSX_SNAC_OUT2 = 1'b1;
 
-    //GunCon: same pins as the PSX pad (conf. B), one poll per frame
+    //GunCon (port 2) and the pad in port 1: same pins as the PSX pad (conf. B), one poll per frame
     guncon_sio #(.CLK_HZ(MASTER_CLK_FREQ)) gun (
         .clk(i_clk), .ena(i_gun_ena & psx_ena), .poll_tgl(i_gun_poll_tgl),
         .sck(gun_sck), .cmd(gun_cmd), .att1_n(gun_att1), .att2_n(gun_att2),
         .dat(SNAC_IN4), .ack_n(SNAC_IO5_B),
-        .done_tgl(o_gun_done_tgl), .ok(o_gun_ok), .id(), .port(),
-        .buttons(o_gun_btn), .x(o_gun_x), .y(o_gun_y)
+        .done_tgl(o_gun_done_tgl), .ok(o_gun_ok), .id(),
+        .buttons(o_gun_btn), .x(o_gun_x), .y(o_gun_y),
+        .pad_ok(o_gun_pad_ok), .pad_buttons(o_gun_pad_btn)
     );
 
     assign SNAC_IO3_B    = i_gun_ena ? gun_sck  : pad_sck;

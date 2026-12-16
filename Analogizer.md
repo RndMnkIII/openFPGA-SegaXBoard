@@ -69,33 +69,42 @@ The **Core Settings → Stick Input** option decides how they are used, as for a
   pedals.
 - **Digital pads** (DB15, NES, SNES, PC Engine): leave Stick Input on **D-Pad**.
 - **Last Survivor** uses a digital joystick: the stick always acts as the D-pad.
-- **Line of Fire**: the stick or D-pad moves the gun cursor. For a light gun see below.
+- **Line of Fire**: the stick or D-pad moves the gun cursor. For a light gun see [GunCon](#guncon-light-gun-line-of-fire).
 
 ## GunCon light gun (Line of Fire)
 
 A G-Con45 / NPC-103 on SNAC aims in Line of Fire. You need:
 
-- The gun on the SNAC port with the PlayStation adapter (adapter configuration B), and a PlayStation SNAC type
+- The gun in **port 2** of the SNAC PlayStation adapter (adapter configuration B), and a PlayStation SNAC type
   (`0x10` to `0x13`) in `analogizer.bin`.
 - The gun sync cable on the Pocket **link port**, wired as for the Analogizer PlayStation core and Analogizer
   Toolbox: SO as an open-drain composite sync, with the pull-up on the adapter.
 - A **15 kHz CRT** on RGBS, RGsB, YPbPr or Y/C. The gun cannot read the Pocket screen or the 31 kHz modes.
+- Optional: a normal PlayStation pad in **port 1** (digital, DualShock or analog joystick) for the controls that
+  are not the gun's.
 
-There is no menu option: when the device on the port identifies itself as a GunCon, the core uses it. After
-about one second without an answer the port goes back to reading pads. The gun always plays as player 1,
-whatever the SNAC assignment, and the Pocket buttons keep working.
+There is no menu option: when the device in port 2 identifies itself as a GunCon, the core switches to gun mode.
+A gun in port 1 is not used as a gun. After about one second without an answer from port 2 the core goes back to
+reading normal pads. Without a gun, everything works as described above.
 
-| Gun | In the game |
-|---|---|
-| Trigger | Fire |
-| Button B | Bomb |
-| Button A, short press | Insert credit |
-| Button A, held half a second | Insert credit, then Start |
-| Button A held + trigger | Calibrate (the shot is not fired) |
+### Controls in gun mode
 
-- **Calibrate** once after loading the core: hold A, aim at the centre of the screen and pull the trigger (button A
-  also adds a credit). It is not saved. With **Line of Fire Crosshair** on, the white cross shows where the core reads the gun and the yellow
-  one marks the centre. Cursor speed does not apply to the gun.
+| Function | GunCon (port 2) | Pad (port 1) | Pocket |
+|---|---|---|---|
+| Aim | Point the gun | – | – |
+| Fire | Trigger | – | – |
+| Bomb | B | – | – |
+| Insert credit | A, short press | Select | Select |
+| Start | A, held half a second (inserts a credit first) | Start | Start |
+| Calibrate: hold it and pull the trigger | A | Triangle | X |
+| Service / Test (Service Mode = **Navigate**) | A short / held | Select / Start | Select / Start |
+
+- Aim, fire and bomb are the gun's only: A, B, the D-pad and the sticks of the pad and the Pocket do not play.
+- The gun and the pad in port 1 play as player 1, whatever the SNAC assignment.
+- **Calibrate** once after loading the core: hold the calibration button, aim at the centre of the screen and pull
+  the trigger. That shot is not fired in the game. With the pad or the Pocket button no credit is added. It is not
+  saved. With **Line of Fire Crosshair** on, the white cross shows where the core reads the gun and the yellow one
+  marks the centre. Cursor speed does not apply to the gun.
 - The gun only reports a position when the point it aims at is bright enough. In dark scenes the last position
   is kept; more CRT brightness helps.
 
@@ -121,9 +130,10 @@ The layer comes from the author's BAZSET Analogizer branch (module names changed
 this core: analog stick merge and N64 scaling in the wrapper, an input that stops the N64 stick from also setting
 the D-pad, and centred sticks for a digital PlayStation pad selected as an analog type.
 
-The GunCon path follows the light gun test of the author's Analogizer Toolbox: `guncon_sio.sv` is used unchanged,
-the SNAC module hands it the PlayStation pins, and the sync line is driven the same way. New here: detection by
-the pad reader, the conversion to this game's gun range and the button mapping.
+The GunCon path follows the light gun test of the author's Analogizer Toolbox and drives the sync line the same
+way. `guncon_sio.sv` comes from the Toolbox with these changes: the gun is fixed to port 2 (the Toolbox tries both
+ports), a normal pad in port 1 is read right after it, and the transfer length follows the device ID. New here:
+detection by the pad reader (port 2 only), the conversion to this game's gun range and the button mapping.
 
 ## Build
 
@@ -144,13 +154,15 @@ reports and the package made by `Package.ps1`.
 - `fpga/analogizer/sim/n64/run.sh` and `run_snac.sh`: N64 Joybus engine and its connection to the SNAC module.
 - `fpga/analogizer/sim/layer/run.sh`: controller and stick merge in the wrapper, and when the GunCon is allowed.
 - `fpga/analogizer/sim/gun/run.sh`: the SNAC module with the PSX pad reader and `guncon_sio.sv`, the core's video
-  timing and a light gun model: detection, aim at the corners and centre, buttons, calibration, unplugging, a
-  digital pad on the same port and the second port. The model is an idealisation of the gun, not a measurement.
+  timing, a light gun model on port 2 and a pad on port 1: detection, aim at the corners and centre, gun and pad
+  buttons, calibration from each of the three buttons, digital, analog and missing pad, unplugging the gun, a
+  digital pad on port 2 and a gun on port 1. The models are idealisations, not measurements.
 - Verilator lint of `core_top.sv` with the game modules and two Analogizer files replaced by port-only stubs.
 
 To check on hardware: video on each output, each SNAC type, stick feel per game, `analogizer.bin` loading from the
 collection (instance JSON) as well as from the standalone launchers, and the Pocket screen blanking. For the
-GunCon: detection, aim and calibration on a CRT, and how it copes with the game's dark scenes.
+GunCon: detection on port 2, the pad in port 1, aim and calibration on a CRT, and how it copes with the game's
+dark scenes.
 
 ## Licence
 

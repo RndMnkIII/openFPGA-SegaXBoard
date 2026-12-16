@@ -168,7 +168,9 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
     output wire              o_gun_ok,
     output wire [15:0]       o_gun_btn,
     output wire [15:0]       o_gun_x,
-    output wire [15:0]       o_gun_y
+    output wire [15:0]       o_gun_y,
+    output wire              o_gun_pad_ok,
+    output wire [15:0]       o_gun_pad_btn
 );
 
 	//Configuration file dat
@@ -313,7 +315,8 @@ assign analogizer_osd_out        = analogizer_osd_out2;
 		//GunCon
 		.i_gun_ena(i_gun_ena), .i_gun_poll_tgl(i_gun_poll_tgl),
 		.o_gun_seen(o_gun_seen), .o_gun_done_tgl(o_gun_done_tgl), .o_gun_ok(o_gun_ok),
-		.o_gun_btn(o_gun_btn), .o_gun_x(o_gun_x), .o_gun_y(o_gun_y)
+		.o_gun_btn(o_gun_btn), .o_gun_x(o_gun_x), .o_gun_y(o_gun_y),
+		.o_gun_pad_ok(o_gun_pad_ok), .o_gun_pad_btn(o_gun_pad_btn)
 	); 
 
 

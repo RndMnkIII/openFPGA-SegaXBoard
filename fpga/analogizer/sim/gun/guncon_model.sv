@@ -1,6 +1,7 @@
 //------------------------------------------------------------------------------
 // guncon_model.sv - Modelo de GunCon (G-Con45) para la simulacion
-// (de Analogizer Toolbox, @RndMnkIII; 'dev_id' anadido para el port del X Board)
+// (de Analogizer Toolbox, @RndMnkIII; 'dev_id' y 'extra' anadidos para el port del
+// X Board: con ellos hace tambien de mando en el puerto 1)
 //
 //  Como la real, no sabe nada del video: solo recibe el sincronismo compuesto
 //  y "ve" cuando el haz pasa por donde apunta.  Mide
@@ -32,6 +33,7 @@ module guncon_model (
     int        opt_x = 0;           // retardo propio de la pistola (pulsos X)
     int        opt_y = 0;           // y en lineas
     bit        trigger = 0, btn_a = 0, btn_b = 0;
+    shortint unsigned extra = 0;            // otros botones pulsados (1 = pulsado)
 
     // medida
     realtime   t_fall = 0, t_rise = 0, t_hs = 0, t_vs = 0;
@@ -84,12 +86,19 @@ module guncon_model (
 
     initial begin dat = 1'b1; ack_n = 1'b1; end
 
+    // bytes de la respuesta segun el ID (41h: 5; 63h y 73h: 9)
+    function automatic int len();
+        len = 3 + 2 * int'(dev_id[3:0]);
+        if (len > 9) len = 9;
+    endfunction
+
     function automatic void load();
         shortint unsigned b;
         b = 16'hFFFF;
         if (btn_a)   b[3]  = 0;
         if (trigger) b[13] = 0;
         if (btn_b)   b[14] = 0;
+        b &= ~extra;
         reply[0] = 8'hFF; reply[1] = dev_id; reply[2] = 8'h5A;
         reply[3] = b[7:0]; reply[4] = b[15:8];
         reply[5] = rep_x[7:0]; reply[6] = rep_x[15:8];
@@ -112,7 +121,7 @@ module guncon_model (
     end
     always @(posedge att_n) begin
         t_att_end = $realtime; dat = 1'b1; ack_n = 1'b1;
-        if (active && nbyte == 9) begin
+        if (active && nbyte == len()) begin
             polls++;
             if (got[0] != 8'h01 || got[1] != 8'h42) begin
                 errors++;
@@ -131,7 +140,7 @@ module guncon_model (
             if ($realtime - t_sck > sck_max) sck_max = $realtime - t_sck;
         end
         t_sck = $realtime;
-        if (active && nbyte < 9) dat = reply[nbyte][bitn];
+        if (active && nbyte < len()) dat = reply[nbyte][bitn];
     end
 
     always @(posedge sck) if (!att_n) begin
@@ -140,7 +149,7 @@ module guncon_model (
             bitn = 0;
             if (nbyte < 9) got[nbyte] = rxb;
             nbyte++;
-            if (active && nbyte < 9) -> ack_req;
+            if (active && nbyte < len()) -> ack_req;
         end else bitn++;
     end
 endmodule

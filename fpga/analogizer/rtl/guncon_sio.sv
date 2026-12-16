@@ -1,12 +1,17 @@
 //------------------------------------------------------------------------------
 // guncon_sio.sv - Maestro SIO de PSX para la GunCon (G-Con45 / NPC-103)
 //
-//  Un sondeo por cada cambio de 'poll_tgl': 01 42 00 ... (9 bytes).
+// Modificado 2026-12-16 por Javier (RndMnkIII), port del Sega X Board: la
+// pistola va siempre en el puerto 2 (ya no se alternan los puertos) y, tras
+// ella, se lee un mando normal en el puerto 1.
+//
+//  Un sondeo por cada cambio de 'poll_tgl', con dos transferencias:
+//    puerto 2, pistola:  -- 63 5A botonesL botonesH xL xH yL yH
+//    puerto 1, mando:    -- id 5A botonesL botonesH [4 bytes de sticks]
+//                        id = 41 (digital), 73 (DualShock) o 53 (analogico)
 //  250 kHz, LSB primero.  CMD cambia en el flanco de bajada de CLK y DAT se
 //  muestrea en el de subida.  Tras cada byte, menos el ultimo, el mando baja
-//  /ACK.  Respuesta de la pistola:
-//     -- 63 5A botonesL botonesH xL xH yL yH
-//  Si 16 sondeos seguidos no encuentran la pistola se prueba el otro puerto.
+//  /ACK.  El numero de bytes sale del identificador (41 = 5 bytes; 63 y 73 = 9).
 //
 //  Protocolo: psx-spx, "Controllers and Memory Cards".
 //------------------------------------------------------------------------------
@@ -31,20 +36,22 @@ module guncon_sio #(
     // resultado: estable antes de que cambie done_tgl
     output reg         done_tgl,
     output reg         ok,             // ha contestado 63 5A
-    output reg  [7:0]  id,             // primer byte de ID (FF: nada)
-    output reg         port,           // 0 = puerto 1, 1 = puerto 2
+    output reg  [7:0]  id,             // ID de la pistola (FF: nada)
     output reg  [15:0] buttons,        // activos a 0
     output reg  [15:0] x,
-    output reg  [15:0] y
+    output reg  [15:0] y,
+    output reg         pad_ok,         // hay un mando en el puerto 1
+    output reg  [15:0] pad_buttons     // activos a 0
 );
     localparam int HALF    = CLK_HZ / (2 * SCK_HZ);
     localparam int T_SEL   = CLK_HZ / 25_000;    // 40 us de ATT al primer byte
     localparam int T_ACKTO = CLK_HZ / 5_000;     // 200 us sin /ACK: no hay nadie
     localparam int T_GAP   = CLK_HZ / 100_000;   // 10 us entre bytes
-    localparam int LAST    = 8;                  // indice del ultimo byte
+    localparam int LAST    = 8;                  // indice maximo del ultimo byte
 
-    localparam [2:0] S_IDLE = 3'd0, S_SEL = 3'd1, S_LOW = 3'd2, S_HIGH = 3'd3,
-                     S_ACK  = 3'd4, S_GAP = 3'd5, S_END = 3'd6, S_PUB  = 3'd7;
+    localparam [3:0] S_IDLE = 4'd0, S_SEL = 4'd1, S_LOW = 4'd2, S_HIGH = 4'd3,
+                     S_ACK  = 4'd4, S_GAP = 4'd5, S_END = 4'd6, S_PUB  = 4'd7,
+                     S_NEXT = 4'd8;
 
     reg [2:0]  poll_s = 3'd0;
     reg [1:0]  dat_s = 2'b11;
@@ -57,7 +64,7 @@ module guncon_sio #(
     wire poll     = poll_s[2] ^ poll_s[1];
     wire ack_fall = ack_s[2] & ~ack_s[1];
 
-    reg [2:0]  st = S_IDLE;
+    reg [3:0]  st = S_IDLE;
     reg [15:0] tmr = 16'd0;
     reg [3:0]  n = 4'd0;             // byte en curso
     reg [2:0]  b = 3'd0;             // bit en curso
@@ -66,28 +73,32 @@ module guncon_sio #(
     reg        ack_seen = 1'b0;
     reg        lost = 1'b0;          // falto un /ACK
     reg [3:0]  got = 4'd0;           // bytes recibidos
-    reg        sel = 1'b0;           // puerto que se sondea
-    reg [3:0]  fails = 4'd0;
+    reg        padx = 1'b0;          // 0: pistola (puerto 2), 1: mando (puerto 1)
 
     wire [7:0] tx = (n == 4'd0) ? 8'h01 : (n == 4'd1) ? 8'h42 : 8'h00;
     wire       found = !lost && (rx[1] == 8'h63) && (rx[2] == 8'h5A);
+    wire       pad_found = !lost && (rx[2] == 8'h5A) &&
+                           (rx[1] == 8'h41 || rx[1] == 8'h73 || rx[1] == 8'h53);
+    // ultimo byte segun el ID: 2 + 2 x palabras (rx[1] ya vale desde el byte 2)
+    wire [3:0] last = (n < 4'd2 || rx[1][3:0] >= 4'd3) ? 4'(LAST) : 4'd2 + {1'b0, rx[1][1:0], 1'b0};
 
     initial begin
         sck = 1'b1; cmd = 1'b1; att1_n = 1'b1; att2_n = 1'b1;
-        done_tgl = 1'b0; ok = 1'b0; id = 8'hFF; port = 1'b0;
+        done_tgl = 1'b0; ok = 1'b0; id = 8'hFF;
         buttons = 16'hFFFF; x = 16'd0; y = 16'd0;
+        pad_ok = 1'b0; pad_buttons = 16'hFFFF;
     end
 
     always @(posedge clk) begin
         if (!ena) begin
             st <= S_IDLE; sck <= 1'b1; cmd <= 1'b1; att1_n <= 1'b1; att2_n <= 1'b1;
-            sel <= 1'b0; fails <= 4'd0;
+            padx <= 1'b0; pad_ok <= 1'b0; pad_buttons <= 16'hFFFF;
         end else begin
             if (ack_fall && ((st == S_HIGH && b == 3'd7) || st == S_ACK)) ack_seen <= 1'b1;
             tmr <= tmr + 16'd1;
             case (st)
                 S_IDLE: if (poll) begin
-                    att1_n <= sel; att2_n <= ~sel;
+                    att2_n <= 1'b0; padx <= 1'b0;                    // primero la pistola
                     n <= 4'd0; b <= 3'd0; got <= 4'd0; lost <= 1'b0;
                     tmr <= 16'd0; st <= S_SEL;
                 end
@@ -105,7 +116,7 @@ module guncon_sio #(
                         b <= b + 3'd1; sck <= 1'b0; cmd <= tx[b + 3'd1]; st <= S_LOW;
                     end else begin
                         rx[n] <= sh; got <= n + 4'd1; cmd <= 1'b1;
-                        st <= (n == 4'(LAST)) ? S_END : S_ACK;
+                        st <= (n == last) ? S_END : S_ACK;
                     end
                 end
                 S_ACK: begin
@@ -121,18 +132,24 @@ module guncon_sio #(
                 end
                 S_END: if (tmr == 16'(T_GAP - 1)) begin
                     att1_n <= 1'b1; att2_n <= 1'b1;
-                    ok      <= found;
-                    id      <= (got >= 4'd2) ? rx[1] : 8'hFF;
-                    port    <= sel;
-                    buttons <= found ? {rx[4], rx[3]} : 16'hFFFF;
-                    x       <= found ? {rx[6], rx[5]} : 16'd0;
-                    y       <= found ? {rx[8], rx[7]} : 16'd0;
-                    if (found) fails <= 4'd0;
-                    else begin
-                        fails <= fails + 4'd1;
-                        if (fails == 4'd15) sel <= ~sel;
+                    tmr <= 16'd0;
+                    if (!padx) begin
+                        ok      <= found;
+                        id      <= (got >= 4'd2) ? rx[1] : 8'hFF;
+                        buttons <= found ? {rx[4], rx[3]} : 16'hFFFF;
+                        x       <= found ? {rx[6], rx[5]} : 16'd0;
+                        y       <= found ? {rx[8], rx[7]} : 16'd0;
+                        st      <= S_NEXT;
+                    end else begin
+                        pad_ok      <= pad_found;
+                        pad_buttons <= pad_found ? {rx[4], rx[3]} : 16'hFFFF;
+                        st          <= S_PUB;
                     end
-                    st <= S_PUB;
+                end
+                S_NEXT: if (tmr == 16'(T_SEL - 1)) begin             // ahora el mando
+                    att1_n <= 1'b0; padx <= 1'b1;
+                    n <= 4'd0; b <= 3'd0; got <= 4'd0; lost <= 1'b0;
+                    tmr <= 16'd0; st <= S_SEL;
                 end
                 default: begin                     // S_PUB
                     done_tgl <= ~done_tgl; st <= S_IDLE;

@@ -26,7 +26,7 @@ module tb_layer;
         .stick_analog(stick_analog), .snac_p3_key(), .snac_p4_key(),
         .clk_vid(clkv), .ce_pix(1'b0), .r(8'd0), .g(8'd0), .b(8'd0), .hs(1'b0), .vs(1'b0), .hblank(1'b1), .vblank(1'b1),
         .pocket_blank_screen(),
-        .gun_game(gun_game), .gun_active(gun_active), .gun_aim_x(), .gun_aim_y(),
+        .gun_game(gun_game), .gun_cal_btn(1'b0), .gun_active(gun_active), .gun_aim_x(), .gun_aim_y(),
         .gun_fire(), .gun_bomb(), .gun_coin(), .gun_start(), .gun_sync_low(),
         .cart_tran_bank2(b2), .cart_tran_bank2_dir(), .cart_tran_bank3(b3), .cart_tran_bank3_dir(),
         .cart_tran_bank1(b1), .cart_tran_bank1_dir(), .cart_tran_bank0(b0), .cart_tran_bank0_dir(),
