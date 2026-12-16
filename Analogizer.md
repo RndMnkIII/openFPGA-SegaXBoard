@@ -108,10 +108,10 @@ The white crosshair (yellow for player 2) is what the core gives the game. Work 
 2. **Centre:** hold **X**, aim at the centre mark and pull the trigger.
 3. **Edges:** if the crosshair falls short of where you aim on one side, hold **X** and press the **D-pad** towards
    that side, once per step. With **L** held as well the side shrinks. The centre does not move.
-4. **The game's own adjustment:** its GUN ADJUSTMENT screen records an upper left and a lower right position. A gun
-   only reads a lit corner, so do it once with a PlayStation pad in port 1 instead of the gun (Stick Input
-   **D-Pad**): in test mode open GUN ADJUSTMENT, press **○**, push the crosshair fully to the upper left and press
-   **○**, then fully to the lower right and press **○**, and leave with **□**. Plug the gun back in.
+4. **The game's own adjustment:** this is what turns the crosshair's position into the place where the shots land,
+   and it is kept in the backup save. If the shots land well away from the crosshair, record it again: in test mode
+   open **GUN ADJUSTMENT** and pull the trigger to start; hold **L + Up + Left** on the Pocket (the crosshair jumps to
+   that corner) and pull the trigger; hold **L + Down + Right** and pull the trigger; leave with **Y**.
 5. **What is left:** if the shots still land away from the crosshair, hold **R** and press the **D-pad** the way the
    shots have to move.
 
@@ -129,6 +129,7 @@ The white crosshair (yellow for player 2) is what the core gives the game. Work 
 | Calibrate the centre | Trigger, while X is held | X |
 | Stretch / shrink one side | – | X + D-pad / X + L + D-pad |
 | Move the shots | – | R + D-pad |
+| Hold the gun at an edge | – | L + D-pad |
 | Light screen on / off | – | X + Y |
 | Both players' MISSILE buttons | – | Y |
 

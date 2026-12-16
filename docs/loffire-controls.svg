@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800" viewBox="0 0 1200 1800" font-family="DejaVu Sans, Arial, sans-serif">
-<rect width="1200" height="1800" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1845" viewBox="0 0 1200 1845" font-family="DejaVu Sans, Arial, sans-serif">
+<rect width="1200" height="1845" fill="#ffffff"/>
 <text x="600.0" y="58" font-size="40" fill="#1f2933" text-anchor="middle" font-weight="bold">Line of Fire: buttons with light guns</text>
 <text x="40" y="130" font-size="34" fill="#1f2933" text-anchor="start" font-weight="bold">On the gun</text>
 <text x="300" y="130" font-size="28" fill="#6b7280" text-anchor="start" font-weight="normal">(the same for both players)</text>
@@ -81,4 +81,6 @@
 <text x="280" y="1712" font-size="27" fill="#1f2933" text-anchor="start" font-weight="normal">stretch that side (add L: shrink it)</text>
 <text x="40" y="1756" font-size="27" fill="#1d4ed8" text-anchor="start" font-weight="bold">R + D-pad</text>
 <text x="280" y="1756" font-size="27" fill="#1f2933" text-anchor="start" font-weight="normal">move where the shots land</text>
+<text x="40" y="1800" font-size="27" fill="#1d4ed8" text-anchor="start" font-weight="bold">L + D-pad</text>
+<text x="280" y="1800" font-size="27" fill="#1f2933" text-anchor="start" font-weight="normal">hold the gun at that edge (GUN ADJUSTMENT)</text>
 </svg>

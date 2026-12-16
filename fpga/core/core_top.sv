@@ -383,6 +383,16 @@ always @(posedge clk_sys) begin
     end
 end
 
+// L + D-pad holds the guns at that edge of the range, to record the game's own GUN ADJUSTMENT
+// with the exact corners (a gun cannot read a dark corner). The shot offset is left out then.
+wire        corner = gun_pads && pad[8] && !pad[6] && !pad[9];
+wire        at_left = corner && pad[2], at_right = corner && pad[3];
+wire        at_top  = corner && pad[0], at_bottom = corner && pad[1];
+wire [7:0]  held1_x = at_left ? 8'h00 : at_right  ? 8'hFF : gun_aim_x;
+wire [7:0]  held1_y = at_top  ? 8'h00 : at_bottom ? 8'hFF : gun_aim_y;
+wire [7:0]  held2_x = at_left ? 8'h00 : at_right  ? 8'hFF : gun2_aim_x;
+wire [7:0]  held2_y = at_top  ? 8'h00 : at_bottom ? 8'hFF : gun2_aim_y;
+
 // Line of Fire: Y (Square on a PSX pad, C-up on an N64 one) presses the MISSILE buttons of both players. The
 // game leaves its GUN ADJUSTMENT screen only with the two pressed together.
 wire        both_missiles = gun_pads && ((pad[7] && !pad[6]) || pad2[7]);
@@ -566,10 +576,10 @@ reg signed [7:0] core_stick_x=0, core_stick_y=0, core_stick2_x=0, core_stick2_y=
 reg p2_seen=0;   // player 2 has touched a control: show its crosshair
 reg gun_on_q=0;  // with a light gun in use only a button of a second controller counts
 always @(posedge clk_sys) begin
- core_stick_x  <= gun_active  ? $signed(gun_aim_x  ^ 8'h80) : $signed(gun_pads ? rest(ax) : ax);
- core_stick_y  <= gun_active  ? $signed(gun_aim_y  ^ 8'h80) : $signed(gun_pads ? rest(ay) : ay);
- core_stick2_x <= gun2_active ? $signed(gun2_aim_x ^ 8'h80) : $signed(ax2);
- core_stick2_y <= gun2_active ? $signed(gun2_aim_y ^ 8'h80) : $signed(ay2);
+ core_stick_x  <= gun_active  ? $signed(held1_x    ^ 8'h80) : $signed(gun_pads ? rest(ax) : ax);
+ core_stick_y  <= gun_active  ? $signed(held1_y    ^ 8'h80) : $signed(gun_pads ? rest(ay) : ay);
+ core_stick2_x <= gun2_active ? $signed(held2_x    ^ 8'h80) : $signed(ax2);
+ core_stick2_y <= gun2_active ? $signed(held2_y    ^ 8'h80) : $signed(ay2);
  gun_on_q <= gun_active;
  if (reset || (gun_active && !gun_on_q)) p2_seen<=0;
  else if (gun_pads && (p2_fire || p2_bomb || (!gun_active && (pad2[3:0]!=0 || ax2!=0 || ay2!=0)))) p2_seen<=1;
@@ -601,7 +611,7 @@ xb_core core (
     .p6_req(p6_req), .p6_addr(p6_addr), .p6_dout(p6_dout), .p6_ack(p6_ack),
     .p7_req(p7_req), .p7_addr(p7_addr), .p7_dout(p7_dout), .p7_ack(p7_ack),
     .p1_buttons(p1_btn), .p2_buttons(p2_btn),.aim1_x(aimx),.aim1_y(aimy),.aim2_x('0),.aim2_y('0),
-    .stick2_x(core_stick2_x),.stick2_y(core_stick2_y),.gun_mode(!gun_active),.gun_mode2(!gun2_active),.speed1(cursor_speed),.speed2(cursor_speed),.xhair_en(cross_on),.xhair2_en(gun2_active || p2_seen),.gun_screen(gun_screen),.shot_x(shot_x),.shot_y(shot_y),
+    .stick2_x(core_stick2_x),.stick2_y(core_stick2_y),.gun_mode(!gun_active),.gun_mode2(!gun2_active),.speed1(cursor_speed),.speed2(cursor_speed),.xhair_en(cross_on),.xhair2_en(gun2_active || p2_seen),.gun_screen(gun_screen),.shot_x(corner ? 8'sd0 : shot_x),.shot_y(corner ? 8'sd0 : shot_y),
     .stick_x(core_stick_x),.stick_y(core_stick_y),.throttle(at_y ^ 8'h80),.stick_mode(mode),
     .ana_curve(curve),.ana_range(span),.dpad_ramp(ramp_on),.stick_recenter(center_on),.ana_cal(calibrate),
     .dsw_a(freeplay ? 8'h00 : 8'hff),.dsw_b(dip_sync),.service(diagnostics==2 && pad_in[14]),.test(diagnostics==1 || (diagnostics==2 && pad_in[15])),.coin1(p1_btn[7]),.coin2('0),
