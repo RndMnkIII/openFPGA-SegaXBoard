@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500" font-family="DejaVu Sans, Arial, sans-serif">
+<rect width="1200" height="1500" fill="#ffffff"/>
+<text x="600.0" y="56" font-size="36" fill="#1f2933" text-anchor="middle" font-weight="bold">Line of Fire: playing with a SNAC pad (no light gun)</text>
+<text x="40" y="116" font-size="30" fill="#1f2933" text-anchor="start" font-weight="bold">PlayStation analog pad</text>
+<text x="40" y="150" font-size="22" fill="#6b7280" text-anchor="start" font-weight="normal">SNAC type 0x12 or 0x13. A digital pad works too, without the sticks.</text>
+<path d="M420 330 h360 q60 0 70 70 l22 200 q6 56 -36 62 q-36 4 -56 -38 l-30 -60 h-300 l-30 60 q-20 42 -56 38 q-42 -6 -36 -62 l22 -200 q10 -70 70 -70 z" fill="#e5e7eb" stroke="#1f2933" stroke-width="5"/>
+<rect x="420" y="258" width="100" height="30" rx="9" fill="#e5e7eb" stroke="#1f2933" stroke-width="3"/>
+<text x="470.0" y="280.0" font-size="20" fill="#1f2933" text-anchor="middle" font-weight="bold">L2</text>
+<rect x="420" y="294" width="100" height="30" rx="9" fill="#e5e7eb" stroke="#1f2933" stroke-width="3"/>
+<text x="470.0" y="316.0" font-size="20" fill="#1f2933" text-anchor="middle" font-weight="bold">L1</text>
+<rect x="680" y="258" width="100" height="30" rx="9" fill="#e5e7eb" stroke="#1f2933" stroke-width="3"/>
+<text x="730.0" y="280.0" font-size="20" fill="#1f2933" text-anchor="middle" font-weight="bold">R2</text>
+<rect x="680" y="294" width="100" height="30" rx="9" fill="#e5e7eb" stroke="#1f2933" stroke-width="3"/>
+<text x="730.0" y="316.0" font-size="20" fill="#1f2933" text-anchor="middle" font-weight="bold">R1</text>
+<path d="M432 373 h36 v34 h34 v36 h-34 v34 h-36 v-34 h-34 v-36 h34 z" fill="#1f2933"/>
+<circle cx="750" cy="375" r="24" fill="#1f2933" stroke="#1f2933" stroke-width="3"/>
+<text x="750" y="383.4" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">△</text>
+<circle cx="800" cy="425" r="24" fill="#1f2933" stroke="#1f2933" stroke-width="3"/>
+<text x="800" y="433.4" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">○</text>
+<circle cx="750" cy="475" r="24" fill="#1f2933" stroke="#1f2933" stroke-width="3"/>
+<text x="750" y="483.4" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">×</text>
+<circle cx="700" cy="425" r="24" fill="#1f2933" stroke="#1f2933" stroke-width="3"/>
+<text x="700" y="433.4" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">□</text>
+<rect x="542" y="394" width="46" height="22" rx="9" fill="#1f2933" stroke="#1f2933" stroke-width="3"/>
+<rect x="612" y="394" width="46" height="22" rx="9" fill="#1f2933" stroke="#1f2933" stroke-width="3"/>
+<circle cx="540" cy="505" r="40" fill="#9ca3af" stroke="#1f2933" stroke-width="3"/>
+<circle cx="540" cy="505" r="22" fill="#4b5563" stroke="#1f2933" stroke-width="3"/>
+<circle cx="645" cy="505" r="40" fill="#9ca3af" stroke="#1f2933" stroke-width="3"/>
+<circle cx="645" cy="505" r="22" fill="#4b5563" stroke="#1f2933" stroke-width="3"/>
+<polyline points="565,394 565,240" fill="none" stroke="#b45309" stroke-width="3"/>
+<circle cx="565" cy="394" r="5" fill="#b45309"/>
+<text x="578" y="196" font-size="24" fill="#b45309" text-anchor="end" font-weight="bold">Select</text>
+<text x="578" y="228" font-size="22" fill="#1f2933" text-anchor="end" font-weight="normal">Insert coin</text>
+<polyline points="635,394 635,240" fill="none" stroke="#b45309" stroke-width="3"/>
+<circle cx="635" cy="394" r="5" fill="#b45309"/>
+<text x="622" y="196" font-size="24" fill="#b45309" text-anchor="start" font-weight="bold">Start</text>
+<text x="622" y="228" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal">Start *</text>
+<polyline points="420,273 305,273" fill="none" stroke="#9ca3af" stroke-width="3"/>
+<circle cx="420" cy="273" r="5" fill="#9ca3af"/>
+<text x="40" y="281" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#9ca3af">L2</tspan><tspan dx="12" fill="#9ca3af">not used</tspan></text>
+<polyline points="420,309 305,309" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<circle cx="420" cy="309" r="5" fill="#1d4ed8"/>
+<text x="40" y="324" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1d4ed8">L1</tspan><tspan dx="12" fill="#1f2933">Missile</tspan></text>
+<polyline points="405,425 305,425" fill="none" stroke="#1f2933" stroke-width="3"/>
+<circle cx="405" cy="425" r="5" fill="#1f2933"/>
+<text x="40" y="433" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1f2933">D-pad</tspan><tspan dx="12" fill="#1f2933">Aim</tspan></text>
+<polyline points="505,510 480,510 480,555 322,555" fill="none" stroke="#1f2933" stroke-width="3"/>
+<circle cx="505" cy="510" r="5" fill="#1f2933"/>
+<text x="40" y="563" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1f2933">Left stick</tspan><tspan dx="12" fill="#1f2933">Aim (analog)</tspan></text>
+<polyline points="780,273 880,273" fill="none" stroke="#c2410c" stroke-width="3"/>
+<circle cx="780" cy="273" r="5" fill="#c2410c"/>
+<text x="892" y="281" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#c2410c">R2</tspan><tspan dx="12" fill="#1f2933">Vulcan</tspan></text>
+<polyline points="780,309 880,309" fill="none" stroke="#c2410c" stroke-width="3"/>
+<circle cx="780" cy="309" r="5" fill="#c2410c"/>
+<text x="892" y="324" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#c2410c">R1</tspan><tspan dx="12" fill="#1f2933">Vulcan</tspan></text>
+<polyline points="774,375 880,375" fill="none" stroke="#9ca3af" stroke-width="3"/>
+<circle cx="774" cy="375" r="5" fill="#9ca3af"/>
+<text x="892" y="383" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#9ca3af">△</tspan><tspan dx="12" fill="#9ca3af">not used</tspan></text>
+<polyline points="824,425 880,425" fill="none" stroke="#c2410c" stroke-width="3"/>
+<circle cx="824" cy="425" r="5" fill="#c2410c"/>
+<text x="892" y="433" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#c2410c">○</tspan><tspan dx="12" fill="#1f2933">Vulcan</tspan></text>
+<polyline points="774,475 880,475" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<circle cx="774" cy="475" r="5" fill="#1d4ed8"/>
+<text x="892" y="483" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1d4ed8">×</tspan><tspan dx="12" fill="#1f2933">Missile</tspan></text>
+<polyline points="700,449 700,558 880,558" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<circle cx="700" cy="449" r="5" fill="#1d4ed8"/>
+<text x="892" y="566" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1d4ed8">□</tspan><tspan dx="12" fill="#1f2933">Both MISSILE **</tspan></text>
+<polyline points="645,545 645,610 880,610" fill="none" stroke="#9ca3af" stroke-width="3"/>
+<circle cx="645" cy="545" r="5" fill="#9ca3af"/>
+<text x="892" y="618" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#9ca3af">Right stick</tspan><tspan dx="12" fill="#9ca3af">not used</tspan></text>
+<line x1="40" y1="710" x2="1160" y2="710" stroke="#d1d5db" stroke-width="3"/>
+<text x="40" y="762" font-size="30" fill="#1f2933" text-anchor="start" font-weight="bold">Nintendo 64 pad</text>
+<text x="40" y="796" font-size="22" fill="#6b7280" text-anchor="start" font-weight="normal">SNAC type 0x15, on the N64 SNAC board.</text>
+<path d="M380 920 h440 q50 0 50 60 l-6 250 q-2 40 -40 40 q-34 0 -40 -36 l-30 -150 h-80 l-20 200 q-6 40 -54 40 q-48 0 -54 -40 l-20 -200 h-80 l-30 150 q-6 36 -40 36 q-38 0 -40 -40 l-6 -250 q0 -60 50 -60 z" fill="#e5e7eb" stroke="#1f2933" stroke-width="5"/>
+<rect x="390" y="886" width="110" height="30" rx="9" fill="#e5e7eb" stroke="#1f2933" stroke-width="3"/>
+<text x="445.0" y="908.0" font-size="20" fill="#1f2933" text-anchor="middle" font-weight="bold">L</text>
+<rect x="700" y="886" width="110" height="30" rx="9" fill="#e5e7eb" stroke="#1f2933" stroke-width="3"/>
+<text x="755.0" y="908.0" font-size="20" fill="#1f2933" text-anchor="middle" font-weight="bold">R</text>
+<path d="M407 943 h36 v34 h34 v36 h-34 v34 h-36 v-34 h-34 v-36 h34 z" fill="#1f2933"/>
+<circle cx="600" cy="975" r="20" fill="#c2410c" stroke="#1f2933" stroke-width="3"/>
+<circle cx="600" cy="1105" r="38" fill="#9ca3af" stroke="#1f2933" stroke-width="3"/>
+<circle cx="600" cy="1105" r="20" fill="#4b5563" stroke="#1f2933" stroke-width="3"/>
+<rect x="568" y="1210" width="64" height="46" rx="10" fill="none" stroke="#c2410c" stroke-width="4" stroke-dasharray="8 6"/>
+<text x="600" y="1242" font-size="26" fill="#c2410c" text-anchor="middle" font-weight="bold">Z</text>
+<circle cx="705" cy="1025" r="21" fill="#1f2933" stroke="#1f2933" stroke-width="3"/>
+<text x="705" y="1032.7" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="bold">B</text>
+<circle cx="745" cy="1068" r="25" fill="#1f2933" stroke="#1f2933" stroke-width="3"/>
+<text x="745" y="1076.4" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<circle cx="790" cy="952" r="15" fill="#b7791f" stroke="#1f2933" stroke-width="3"/>
+<text x="790" y="957.6" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">▲</text>
+<circle cx="762" cy="980" r="15" fill="#b7791f" stroke="#1f2933" stroke-width="3"/>
+<text x="762" y="985.6" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">◄</text>
+<circle cx="818" cy="980" r="15" fill="#b7791f" stroke="#1f2933" stroke-width="3"/>
+<text x="818" y="985.6" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">►</text>
+<circle cx="790" cy="1008" r="15" fill="#b7791f" stroke="#1f2933" stroke-width="3"/>
+<text x="790" y="1013.6" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">▼</text>
+<polyline points="600,955 600,878" fill="none" stroke="#b45309" stroke-width="3"/>
+<circle cx="600" cy="955" r="5" fill="#b45309"/>
+<text x="600" y="862" font-size="22" fill="#1f2933" text-anchor="middle" font-weight="normal"><tspan font-weight="bold" fill="#b45309">Start</tspan><tspan dx="12" fill="#1f2933">Start *</tspan></text>
+<polyline points="390,901 305,901" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<circle cx="390" cy="901" r="5" fill="#1d4ed8"/>
+<text x="40" y="909" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1d4ed8">L</tspan><tspan dx="12" fill="#1f2933">Missile</tspan></text>
+<polyline points="380,995 305,995" fill="none" stroke="#1f2933" stroke-width="3"/>
+<circle cx="380" cy="995" r="5" fill="#1f2933"/>
+<text x="40" y="1003" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1f2933">D-pad</tspan><tspan dx="12" fill="#1f2933">Aim</tspan></text>
+<polyline points="562,1105 305,1105" fill="none" stroke="#1f2933" stroke-width="3"/>
+<circle cx="562" cy="1105" r="5" fill="#1f2933"/>
+<text x="40" y="1113" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1f2933">Stick</tspan><tspan dx="12" fill="#1f2933">Aim (analog)</tspan></text>
+<polyline points="568,1233 305,1233" fill="none" stroke="#c2410c" stroke-width="3"/>
+<circle cx="568" cy="1233" r="5" fill="#c2410c"/>
+<text x="40" y="1241" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#c2410c">Z</tspan><tspan dx="12" fill="#1f2933">Vulcan (trigger)</tspan></text>
+<text x="40" y="1265" font-size="20" fill="#6b7280" text-anchor="start" font-weight="normal">underneath the grip</text>
+<polyline points="810,901 880,901" fill="none" stroke="#c2410c" stroke-width="3"/>
+<circle cx="810" cy="901" r="5" fill="#c2410c"/>
+<text x="892" y="909" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#c2410c">R</tspan><tspan dx="12" fill="#1f2933">Vulcan</tspan></text>
+<polyline points="805,952 880,952" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<circle cx="805" cy="952" r="5" fill="#1d4ed8"/>
+<text x="892" y="960" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1d4ed8">C▲</tspan><tspan dx="12" fill="#1f2933">Both MISSILE **</tspan></text>
+<polyline points="833,988 880,998" fill="none" stroke="#c2410c" stroke-width="3"/>
+<circle cx="833" cy="988" r="5" fill="#c2410c"/>
+<text x="892" y="1006" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#c2410c">C►</tspan><tspan dx="12" fill="#1f2933">Vulcan</tspan></text>
+<polyline points="790,1023 790,1040 880,1040" fill="none" stroke="#b45309" stroke-width="3"/>
+<circle cx="790" cy="1023" r="5" fill="#b45309"/>
+<text x="892" y="1048" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#b45309">C▼</tspan><tspan dx="12" fill="#1f2933">Insert coin</tspan></text>
+<polyline points="770,1070 880,1082" fill="none" stroke="#c2410c" stroke-width="3"/>
+<circle cx="770" cy="1070" r="5" fill="#c2410c"/>
+<text x="892" y="1090" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#c2410c">A</tspan><tspan dx="12" fill="#1f2933">Vulcan</tspan></text>
+<polyline points="705,1046 705,1128 880,1128" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<circle cx="705" cy="1046" r="5" fill="#1d4ed8"/>
+<text x="892" y="1136" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#1d4ed8">B</tspan><tspan dx="12" fill="#1f2933">Missile</tspan></text>
+<text x="892" y="1182" font-size="22" fill="#1f2933" text-anchor="start" font-weight="normal"><tspan font-weight="bold" fill="#9ca3af">C◄</tspan><tspan dx="12" fill="#9ca3af">not used</tspan></text>
+<text x="40" y="1362" font-size="21" fill="#1f2933" text-anchor="start" font-weight="normal">Analog aim needs Core Settings → Stick Input = Analog + D-Pad. With D-Pad (default) the stick</text>
+<text x="40" y="1392" font-size="21" fill="#1f2933" text-anchor="start" font-weight="normal">moves the crosshair like the D-pad. Two pads: SNAC assignment P1/P2.</text>
+<text x="40" y="1434" font-size="21" fill="#6b7280" text-anchor="start" font-weight="normal">* The cabinet has no Start button: in this game the line is a service input.</text>
+<text x="40" y="1468" font-size="21" fill="#6b7280" text-anchor="start" font-weight="normal">** Player 1 and 2 together: it is how the GUN ADJUSTMENT screen is left.</text>
+</svg>

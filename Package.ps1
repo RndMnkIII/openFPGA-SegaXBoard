@@ -13,6 +13,8 @@ Copy-Item "$PSScriptRoot\Platforms\segaxmulti.json" "$out\Platforms"
 Copy-Item "$PSScriptRoot\Platforms\_images\segaxmulti.bin" "$out\Platforms\_images"
 Copy-Item "$PSScriptRoot\tools\games.json","$PSScriptRoot\tools\build_roms.py" "$out\tools"
 foreach($file in 'CREDITS.md','LICENSE','LICENSE-bridge.txt','README.md','Analogizer.md','banner.svg'){Copy-Item "$PSScriptRoot\$file" $out}
+New-Item -ItemType Directory -Force "$out\docs" | Out-Null
+Copy-Item "$PSScriptRoot\docs\loffire-*.png" "$out\docs"
 $guide=Get-Content "$out\README.md" -Raw
 $guide=$guide.Replace('](screenshots/',"](https://raw.githubusercontent.com/emdavfpga-code/openFPGA-SegaXBoard/v$version/screenshots/")
 $guide|Set-Content "$out\README.md" -Encoding utf8NoBOM
