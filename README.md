@@ -49,39 +49,26 @@ Press the Analogue button and open **Core Settings**. Service Mode defaults to O
 
 ## Line of Fire controls
 
-The cabinet has two mounted guns, each with a trigger (**Vulcan**) and a **MISSILE** button (grenade launcher), and no Start button. The core takes two players.
+Two players. Each cabinet gun has a trigger (**Vulcan**) and a **MISSILE** button (grenade launcher), and there is no Start button.
 
-| Function | Pocket / Dock pad | PlayStation pad | N64 pad | GunCon |
-|---|---|---|---|---|
-| Aim | D-pad, docked stick | D-pad, left stick | D-pad, stick | Point the gun |
-| Vulcan | A, R | ○, R1, R2 | Z, A, R, C-right | Trigger |
-| Missile | B, L | ×, L1 | B, L | A (left side) |
-| Both MISSILE buttons | Y | □ | C-up | – |
-| Insert coin | Select | Select | C-down | – |
-| Start (a service input) | Start | Start | Start | B (right side) |
-| Calibrate a GunCon (hold, shoot the centre) | X | △ (pad next to the gun) | – | – |
+| Pocket / Dock pad | Function |
+|---|---|
+| D-pad, docked stick | Aim |
+| A, R | Vulcan |
+| B, L | Missile |
+| Y | Both players' MISSILE buttons (leaves the GUN ADJUSTMENT screen) |
+| Select | Insert coin |
+| Start | Start (a service input) |
 
-- **Both MISSILE buttons** presses the two players' at once, which is how the game's GUN ADJUSTMENT screen is left.
-- **Stick aim** needs Core Settings → **Stick Input** = Analog or Analog + D-Pad. With D-Pad, the default, the stick moves the crosshair like the D-pad does.
-- **Player 2** plays with a second SNAC pad (assignment SNAC P1/P2 → P1/P2), a second controller on the Dock, or a second GunCon, with the same buttons. The game is set to a single coin chute, so both players insert coins into the same counter. Player 2's crosshair is yellow.
+Player 2 uses a second controller on the Dock with the same buttons. Both players insert coins into the same counter.
 
-**Light gun** ([Analogizer](Analogizer.md) with a PlayStation SNAC type, a 15 kHz CRT and the gun sync cable): player 1's GunCon goes in SNAC **port 2**. In port 1 there can be a normal PlayStation pad, used only for Select, Start, △ and □, or a second GunCon for player 2. While a gun is in use, the Pocket's D-pad, A, B, L and R do not play for player 1. With one gun, player 2 can only use a controller on the Dock.
-
-![Line of Fire: GunCon and Analogue Pocket controls](docs/loffire-controls.png)
-
-![Line of Fire: PlayStation and N64 pad controls](docs/loffire-pads.png)
-
-In **Service Mode = Navigate**, Select sends Service and Start (also the gun's B) sends Test.
+**With an Analogizer** you can use [light guns](Analogizer.md#line-of-fire-with-light-guns) (port 1 is player 1, port 2 is player 2) or [PlayStation and N64 pads](Analogizer.md#line-of-fire-with-gamepads).
 
 ## Analogizer
 
 This branch adds [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) support: analog video (RGBS, RGsB, YPbPr, Y/C and 31 kHz) and SNAC controllers, including analog sticks and a GunCon light gun for Line of Fire. It builds and meets timing, but is not tested on hardware yet. Remove any game cartridge before using it. Analogizer by [RndMnkIII](https://x.com/RndMnkIII).
 
 The full instructions are in the **[Analogizer guide](Analogizer.md)**.
-
-### GunCon (Line of Fire)
-
-Line of Fire takes one or two GunCons. Ports and buttons are in [Line of Fire controls](#line-of-fire-controls); wiring and calibration are in [Analogizer.md](Analogizer.md#guncon-light-gun-line-of-fire).
 
 ## Core Settings
 
@@ -92,7 +79,7 @@ Line of Fire takes one or two GunCons. Ports and buttons are in [Line of Fire co
 
 ## Scope
 
-Single player except Line of Fire, which takes two. Native 320 × 224 video and front stereo output. No rear board audio, 640 × 448 sprite mode, external lightgun (other than the GunCon through [Analogizer](Analogizer.md#guncon-light-gun-line-of-fire)). The game's backup memory (settings and scores) is saved when you quit the core from the Pocket menu; saving is not yet tested on hardware. Last Survivor aims with movement. Super Monaco GP uses its default difficulty. Report any issues with the game revision, controller and settings.
+Single player except Line of Fire, which takes two. Native 320 × 224 video and front stereo output. No rear board audio, 640 × 448 sprite mode, external lightgun (other than the GunCon through [Analogizer](Analogizer.md#line-of-fire-with-light-guns)). The game's backup memory (settings and scores) is saved when you quit the core from the Pocket menu; saving is not yet tested on hardware. Last Survivor aims with movement. Super Monaco GP uses its default difficulty. Report any issues with the game revision, controller and settings.
 
 ## Pocket screenshots
 

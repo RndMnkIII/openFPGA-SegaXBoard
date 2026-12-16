@@ -2,15 +2,14 @@
 // guncon_sio.sv - Maestro SIO de PSX para la GunCon (G-Con45 / NPC-103)
 //
 // Modificado 2026-12-16 por Javier (RndMnkIII), port del Sega X Board: la
-// pistola va siempre en el puerto 2 (ya no se alternan los puertos) y, tras
-// ella, se lee un mando normal en el puerto 1.  Si en el puerto 1 contesta
-// otra GunCon (jugador 2), las dos pistolas se leen en cuadros alternos: dos
-// lecturas seguidas no caben entre la ultima linea y el sincronismo vertical.
+// pistola del jugador 1 va en el puerto 1 y la del jugador 2 en el puerto 2
+// (ya no se alternan los puertos buscando una sola).  Con dos pistolas se leen
+// en cuadros alternos: dos lecturas seguidas no caben entre la ultima linea y
+// el sincronismo vertical.
 //
-//  Un sondeo por cada cambio de 'poll_tgl', con dos transferencias:
-//    puerto 2, pistola:  -- 63 5A botonesL botonesH xL xH yL yH
-//    puerto 1, mando:    -- id 5A botonesL botonesH [4 bytes de sticks]
-//                        id = 41 (digital), 73 (DualShock) o 53 (analogico)
+//  Un sondeo por cada cambio de 'poll_tgl':
+//    pistola:  -- 63 5A botonesL botonesH xL xH yL yH
+//  Con una sola, tras el puerto 1 se mira si hay otra en el puerto 2.
 //  250 kHz, LSB primero.  CMD cambia en el flanco de bajada de CLK y DAT se
 //  muestrea en el de subida.  Tras cada byte, menos el ultimo, el mando baja
 //  /ACK.  El numero de bytes sale del identificador (41 = 5 bytes; 63 y 73 = 9).
@@ -42,13 +41,11 @@ module guncon_sio #(
     output reg  [15:0] buttons,        // activos a 0
     output reg  [15:0] x,
     output reg  [15:0] y,
-    output reg         pad_ok,         // hay un mando en el puerto 1
-    output reg  [15:0] pad_buttons,    // activos a 0
 
-    // en este sondeo se ha leido el puerto 2 / el puerto 1
+    // en este sondeo se ha leido el puerto 1 / el puerto 2
     output reg         upd1,
     output reg         upd2,
-    // pistola del jugador 2, en el puerto 1
+    // pistola del jugador 2, en el puerto 2
     output reg         ok2,
     output reg  [15:0] buttons2,       // activos a 0
     output reg  [15:0] x2,
@@ -84,14 +81,12 @@ module guncon_sio #(
     reg        ack_seen = 1'b0;
     reg        lost = 1'b0;          // falto un /ACK
     reg [3:0]  got = 4'd0;           // bytes recibidos
-    reg        padx = 1'b0;          // puerto en curso: 0 el 2 (pistola), 1 el 1
-    reg        dual = 1'b0;          // hay otra pistola en el puerto 1
-    reg        turn2 = 1'b0;         // con dos pistolas, el proximo sondeo es el del puerto 1
+    reg        port2 = 1'b0;         // puerto en curso: 0 el 1, 1 el 2
+    reg        dual = 1'b0;          // hay otra pistola en el puerto 2
+    reg        turn2 = 1'b0;         // con dos pistolas, el proximo sondeo es el del puerto 2
 
     wire [7:0] tx = (n == 4'd0) ? 8'h01 : (n == 4'd1) ? 8'h42 : 8'h00;
     wire       found = !lost && (rx[1] == 8'h63) && (rx[2] == 8'h5A);
-    wire       pad_found = !lost && (rx[2] == 8'h5A) &&
-                           (rx[1] == 8'h41 || rx[1] == 8'h73 || rx[1] == 8'h53);
     // ultimo byte segun el ID: 2 + 2 x palabras (rx[1] ya vale desde el byte 2)
     wire [3:0] last = (n < 4'd2 || rx[1][3:0] >= 4'd3) ? 4'(LAST) : 4'd2 + {1'b0, rx[1][1:0], 1'b0};
 
@@ -99,7 +94,6 @@ module guncon_sio #(
         sck = 1'b1; cmd = 1'b1; att1_n = 1'b1; att2_n = 1'b1;
         done_tgl = 1'b0; ok = 1'b0; id = 8'hFF;
         buttons = 16'hFFFF; x = 16'd0; y = 16'd0;
-        pad_ok = 1'b0; pad_buttons = 16'hFFFF;
         upd1 = 1'b0; upd2 = 1'b0;
         ok2 = 1'b0; buttons2 = 16'hFFFF; x2 = 16'd0; y2 = 16'd0;
     end
@@ -107,15 +101,15 @@ module guncon_sio #(
     always @(posedge clk) begin
         if (!ena) begin
             st <= S_IDLE; sck <= 1'b1; cmd <= 1'b1; att1_n <= 1'b1; att2_n <= 1'b1;
-            padx <= 1'b0; pad_ok <= 1'b0; pad_buttons <= 16'hFFFF;
+            port2 <= 1'b0;
             dual <= 1'b0; turn2 <= 1'b0; ok2 <= 1'b0; buttons2 <= 16'hFFFF;
         end else begin
             if (ack_fall && ((st == S_HIGH && b == 3'd7) || st == S_ACK)) ack_seen <= 1'b1;
             tmr <= tmr + 16'd1;
             case (st)
                 S_IDLE: if (poll) begin
-                    if (dual && turn2) begin att1_n <= 1'b0; padx <= 1'b1; end   // jugador 2
-                    else               begin att2_n <= 1'b0; padx <= 1'b0; end   // jugador 1
+                    if (dual && turn2) begin att2_n <= 1'b0; port2 <= 1'b1; end   // jugador 2
+                    else               begin att1_n <= 1'b0; port2 <= 1'b0; end   // jugador 1
                     n <= 4'd0; b <= 3'd0; got <= 4'd0; lost <= 1'b0;
                     tmr <= 16'd0; st <= S_SEL;
                 end
@@ -150,7 +144,7 @@ module guncon_sio #(
                 S_END: if (tmr == 16'(T_GAP - 1)) begin
                     att1_n <= 1'b1; att2_n <= 1'b1;
                     tmr <= 16'd0;
-                    if (!padx) begin
+                    if (!port2) begin
                         ok      <= found;
                         id      <= (got >= 4'd2) ? rx[1] : 8'hFF;
                         buttons <= found ? {rx[4], rx[3]} : 16'hFFFF;
@@ -161,8 +155,6 @@ module guncon_sio #(
                         turn2   <= 1'b1;
                         st      <= dual ? S_PUB : S_NEXT;
                     end else begin
-                        pad_ok      <= pad_found;
-                        pad_buttons <= pad_found ? {rx[4], rx[3]} : 16'hFFFF;
                         ok2         <= found;
                         buttons2    <= found ? {rx[4], rx[3]} : 16'hFFFF;
                         x2          <= found ? {rx[6], rx[5]} : 16'd0;
@@ -174,8 +166,8 @@ module guncon_sio #(
                         st          <= S_PUB;
                     end
                 end
-                S_NEXT: if (tmr == 16'(T_SEL - 1)) begin             // ahora el mando
-                    att1_n <= 1'b0; padx <= 1'b1;
+                S_NEXT: if (tmr == 16'(T_SEL - 1)) begin             // ahora el puerto 2
+                    att2_n <= 1'b0; port2 <= 1'b1;
                     n <= 4'd0; b <= 3'd0; got <= 4'd0; lost <= 1'b0;
                     tmr <= 16'd0; st <= S_SEL;
                 end

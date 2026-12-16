@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------
 // guncon_model.sv - Modelo de GunCon (G-Con45) para la simulacion
 // (de Analogizer Toolbox, @RndMnkIII; 'dev_id' y 'extra' anadidos para el port del
-// X Board: con ellos hace tambien de mando en el puerto 1)
+// X Board: con ellos hace tambien de mando en el puerto 2)
 //
 //  Como la real, no sabe nada del video: solo recibe el sincronismo compuesto
 //  y "ve" cuando el haz pasa por donde apunta.  Mide

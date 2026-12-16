@@ -1,6 +1,6 @@
 #!/bin/sh
 # Verilator 5 bench of the GunCon path (SNAC module, guncon_sio, analogizer_guncon and a gun
-# model) on the core's video timing. Usage: sh run.sh   (builds in a temporary directory, or in $GUN_SIM_OUT)
+# models) on the core's video timing. Usage: sh run.sh   (builds in a temporary directory, or in $GUN_SIM_OUT)
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 a="$here/../.."

@@ -5,6 +5,8 @@ Analog video and original-controller (SNAC) support for this Pocket port through
 [RndMnkIII](https://x.com/RndMnkIII). The adapter itself (setup, revisions, configuration) is documented in the
 [Analogizer wiki](https://github.com/RndMnkIII/Analogizer/wiki).
 
+**Line of Fire:** [light guns, one or two players](#line-of-fire-with-light-guns) · [gamepads](#line-of-fire-with-gamepads)
+
 This is mostly a change to the Pocket wrapper. In the Sega X Board logic (`fpga/rtl/xb_core.sv`) two small things
 change: the crosshair option also applies in lightgun mode, and player 2's gun mode and crosshair are chosen apart
 from player 1's.
@@ -50,10 +52,7 @@ assignment that feeds SNAC P1 to Pocket P1.
 | R | Speed up / gas | R |
 | L | Slow down / brake | L |
 
-X, Y, C buttons, L2 and R2 are not used, except in Line of Fire, which has its own
-[layout](README.md#line-of-fire-controls):
-
-![Line of Fire: PlayStation and N64 pad controls](docs/loffire-pads.png)
+X, Y, C buttons, L2 and R2 are not used, except in [Line of Fire](#line-of-fire-with-gamepads).
 
 ### Analog sticks (PlayStation analog and N64)
 
@@ -74,53 +73,72 @@ The **Core Settings → Stick Input** option decides how they are used, as for a
   pedals.
 - **Digital pads** (DB15, NES, SNES, PC Engine): leave Stick Input on **D-Pad**.
 - **Last Survivor** uses a digital joystick: the stick always acts as the D-pad.
-- **Line of Fire**: the stick or D-pad moves the gun cursor. For a light gun see [GunCon](#guncon-light-gun-line-of-fire).
+- **Line of Fire**: the stick or D-pad moves the gun cursor. For light guns see [Line of Fire with light guns](#line-of-fire-with-light-guns).
 
-## GunCon light gun (Line of Fire)
+## Line of Fire with light guns
 
-A G-Con45 / NPC-103 on SNAC aims in Line of Fire, one for each of the two players. You need:
+**One player: GunCon in port 1. Two players: a second GunCon in port 2.** No gamepad is needed and there is nothing
+to set in the menus: the core notices the guns by itself.
 
-- Player 1's gun in **port 2** of the SNAC PlayStation adapter (adapter configuration B), and a PlayStation SNAC
-  type (`0x10` to `0x13`) in `analogizer.bin`.
-- The gun sync cable on the Pocket **link port**, wired as for the Analogizer PlayStation core and Analogizer
-  Toolbox: SO as an open-drain composite sync, with the pull-up on the adapter. Two guns need the same signal.
-- A **15 kHz CRT** on RGBS, RGsB, YPbPr or Y/C. The gun cannot read the Pocket screen or the 31 kHz modes.
-- In **port 1**, optionally, either a normal PlayStation pad (digital, DualShock or analog joystick) or a second
-  GunCon for player 2.
+![How to connect one or two light guns](docs/loffire-gun-setup.png)
 
-There is no menu option and nothing new in `analogizer.bin`: when the device in port 2 identifies itself as a
-GunCon, the core switches to gun mode, and a GunCon in port 1 becomes player 2. A gun in port 1 alone is not used.
-After about one second without an answer from port 2 the core goes back to reading normal pads. Without a gun,
-everything works as described above.
+### What you need
 
-### Controls in gun mode
+- The PlayStation SNAC adapter (configuration B) and a PlayStation SNAC type (`0x10` to `0x13`) in
+  `analogizer.bin`.
+- One or two G-Con45 / NPC-103 guns.
+- A **15 kHz CRT** (RGBS, RGsB, YPbPr or Y/C). A gun cannot read the Pocket screen or the 31 kHz modes.
+- The gun sync cable on the Pocket **link port**, the same as for the Analogizer PlayStation core and Analogizer
+  Toolbox.
 
-![Line of Fire: GunCon and Analogue Pocket controls](docs/loffire-controls.png)
+### Playing
 
-| Function | GunCon | Pad (port 1) | Pocket |
-|---|---|---|---|
-| Aim | Point the gun | – | – |
-| Vulcan | Trigger | – | – |
-| Missile / grenade launcher | A (left side) | – | – |
-| Start (a service input, the cabinet has no Start button) | B (right side) | Start | Start |
-| Insert coin | – | Select | Select |
-| Both players' MISSILE buttons | – | □ | Y |
-| Calibrate: hold it and pull the trigger | – | △ | X |
-| Service / Test (Service Mode = **Navigate**) | B: Test | Select / Start | Select / Start |
+1. Connect the guns as in the drawing. With two guns, both video plugs need the sync signal.
+2. Start Line of Fire. The core switches to gun mode when the gun in port 1 answers.
+3. Calibrate each gun: hold **X** on the Pocket, aim at the centre of the screen and pull the trigger.
+4. Press **Select** on the Pocket to insert a coin.
 
-- Aim, Vulcan and Missile are the guns' only: A, B, L, R, the D-pad and the sticks of the pad and the Pocket do not
-  play for a player with a gun.
-- The port 2 gun and the pad in port 1 count as player 1, whatever the SNAC assignment. With one gun, player 2 can
-  only use a controller on the Dock: SNAC pads are not read as player 2 while a gun is in use.
-- **Two guns** are read on alternate frames (two reads do not fit before the vertical sync), so each updates 30
-  times a second.
-- **Calibrate** once after loading the core: hold the calibration button, aim at the centre of the screen and pull
-  the trigger. That shot is not fired in the game. Each gun keeps its own centre, and it is not saved. With **Line of
-  Fire Crosshair** on, the cross shows where the core reads each gun (white: player 1, yellow: player 2). Cursor
-  speed does not apply to a gun. The game also has its own GUN ADJUSTMENT screen in test mode, saved in backup
-  memory.
-- The gun only reports a position when the point it aims at is bright enough. In dark scenes the last position
-  is kept; more CRT brightness helps.
+### Buttons
+
+![Buttons on the light gun and on the Pocket](docs/loffire-controls.png)
+
+| Action | Gun (both players) | Pocket |
+|---|---|---|
+| Aim | Point at the screen | – |
+| Vulcan | Trigger | – |
+| Missile | A (left side) | – |
+| Start (a service input) | B (right side) | Start |
+| Insert coin | – | Select |
+| Calibrate | Trigger, while X is held | X |
+| Both players' MISSILE buttons | – | Y |
+
+In **Service Mode = Navigate**, Select sends Service and Start (or a gun's B) sends Test.
+
+### Good to know
+
+- The calibration shot is not fired in the game. Each gun keeps its own centre until you quit the core. With **Line
+  of Fire Crosshair** on, a cross shows where the core reads each gun (white: player 1, yellow: player 2). The
+  game's own GUN ADJUSTMENT screen, in test mode, is saved in backup memory.
+- In dark scenes the gun sees no light and the last position is kept. More CRT brightness helps.
+- While a gun is in use no SNAC pad is read. With one gun, player 2 can use a controller on the Dock.
+- A gun in port 2 alone is not used: player 1's gun goes in port 1.
+- With two guns each one is read every other frame (30 times a second).
+
+## Line of Fire with gamepads
+
+Without a gun, a pad moves a crosshair. For two pads use the SNAC assignment **P1/P2**. For proportional aim with the
+stick, set **Core Settings → Stick Input** to Analog + D-Pad.
+
+![PlayStation and N64 pad buttons](docs/loffire-pads.png)
+
+| Action | PlayStation pad | N64 pad |
+|---|---|---|
+| Aim | D-pad, left stick | D-pad, stick |
+| Vulcan | ○, R1, R2 | Z, A, R, C-right |
+| Missile | ×, L1 | B, L |
+| Both players' MISSILE buttons | □ | C-up |
+| Insert coin | Select | C-down |
+| Start (a service input) | Start | Start |
 
 ## Install
 
@@ -146,10 +164,10 @@ this core: analog stick merge and N64 scaling in the wrapper, an input that stop
 the D-pad, and centred sticks for a digital PlayStation pad selected as an analog type.
 
 The GunCon path follows the light gun test of the author's Analogizer Toolbox and drives the sync line the same
-way. `guncon_sio.sv` comes from the Toolbox with these changes: the gun is fixed to port 2 (the Toolbox tries both
-ports), a normal pad in port 1 is read right after it, a second gun there is read on alternate frames, and the
-transfer length follows the device ID. New here:
-detection by the pad reader (port 2 only), the conversion to this game's gun range and the button mapping.
+way (SO of the link port as an open-drain composite sync, with the pull-up on the adapter). `guncon_sio.sv` comes
+from the Toolbox with these changes: player 1's gun is on port 1 and player 2's on port 2 (the Toolbox looks for one
+gun on either port), two guns are read on alternate frames, and the transfer length follows the device ID. New here:
+detection by the pad reader (port 1), the conversion to this game's gun range and the button mapping.
 
 ## Build
 
@@ -170,17 +188,17 @@ reports and the package made by `Package.ps1`.
 - `fpga/analogizer/sim/n64/run.sh` and `run_snac.sh`: N64 Joybus engine and its connection to the SNAC module.
 - `fpga/analogizer/sim/layer/run.sh`: controller and stick merge in the wrapper, and when the GunCon is allowed.
 - `fpga/analogizer/sim/gun/run.sh`: the SNAC module with the PSX pad reader and `guncon_sio.sv`, the core's video
-  timing, light gun models and a pad: detection, aim at the corners and centre, gun and pad buttons, calibration,
-  digital, analog and missing pad, two guns (alternate reads, separate aim, buttons and calibration, no read
-  running into the vertical sync), unplugging either gun, a digital pad on port 2 and a gun on port 1 alone. The
-  models are idealisations, not measurements.
+  timing and light gun models on both ports: detection, aim at the corners and centre, buttons, calibration, pads left
+  in port 2 ignored, two guns (alternate reads, separate aim, buttons and calibration, no read running into the
+  vertical sync), unplugging either gun, a digital pad on port 1 and a gun on port 2 alone. The models are
+  idealisations, not measurements.
 - Verilator lint of `core_top.sv` with the game modules and two Analogizer files replaced by port-only stubs. The
   backup RAM save has no bench.
 
 To check on hardware: video on each output, each SNAC type, stick feel per game, `analogizer.bin` loading from the
 collection (instance JSON) as well as from the standalone launchers, and the Pocket screen blanking. For the
-GunCon: detection on port 2, the pad in port 1, aim and calibration on a CRT, how it copes with the game's
-dark scenes, and two guns sharing the sync line. Also: player 2 with pads, and that the backup RAM is saved on
+GunCon: detection on port 1, aim and calibration on a CRT, how it copes with the game's dark scenes, and two guns
+sharing the sync line. Also: player 2 with pads, and that the backup RAM is saved on
 quit and loaded back.
 
 ## Licence

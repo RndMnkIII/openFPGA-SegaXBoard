@@ -1,5 +1,5 @@
 // Modified 2026-12-15 by Javier (RndMnkIII), Sega X Board port: input i_n64_stick_dirs passed to the N64 module. See Analogizer.md.
-// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: GunCon on the PSX pins (guncon_sio.sv), as in Analogizer Toolbox, with a pad in port 1. See Analogizer.md.
+// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: GunCon on the PSX pins (guncon_sio.sv), as in Analogizer Toolbox, player 1 on port 1 and player 2 on port 2. See Analogizer.md.
 //This module encapsulates all Analogizer adapter SNAC controllers
 // Original work by @RndMnkIII. 
 // Date: 01/2024 
@@ -134,11 +134,9 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
     output wire [15:0]       o_gun_btn,
     output wire [15:0]       o_gun_x,
     output wire [15:0]       o_gun_y,
-    output wire              o_gun_pad_ok,       // normal pad in port 1, read with the gun
-    output wire [15:0]       o_gun_pad_btn,      // active low
-    output wire              o_gun_upd1,         // this poll read port 2 (player 1's gun)
-    output wire              o_gun_upd2,         // this poll read port 1
-    output wire              o_gun_ok2,          // a second GunCon answered on port 1
+    output wire              o_gun_upd1,         // this poll read port 1 (player 1's gun)
+    output wire              o_gun_upd2,         // this poll read port 2
+    output wire              o_gun_ok2,          // a second GunCon answered on port 2
     output wire [15:0]       o_gun_btn2,         // active low
     output wire [15:0]       o_gun_x2,
     output wire [15:0]       o_gun_y2
@@ -463,14 +461,13 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
     );
     //assign PSX_SNAC_OUT2 = 1'b1;
 
-    //GunCon (port 2) and the pad in port 1: same pins as the PSX pad (conf. B), one poll per frame
+    //GunCons on ports 1 and 2: same pins as the PSX pad (conf. B), one poll per frame
     guncon_sio #(.CLK_HZ(MASTER_CLK_FREQ)) gun (
         .clk(i_clk), .ena(i_gun_ena & psx_ena), .poll_tgl(i_gun_poll_tgl),
         .sck(gun_sck), .cmd(gun_cmd), .att1_n(gun_att1), .att2_n(gun_att2),
         .dat(SNAC_IN4), .ack_n(SNAC_IO5_B),
         .done_tgl(o_gun_done_tgl), .ok(o_gun_ok), .id(),
         .buttons(o_gun_btn), .x(o_gun_x), .y(o_gun_y),
-        .pad_ok(o_gun_pad_ok), .pad_buttons(o_gun_pad_btn),
         .upd1(o_gun_upd1), .upd2(o_gun_upd2), .ok2(o_gun_ok2), .buttons2(o_gun_btn2), .x2(o_gun_x2), .y2(o_gun_y2)
     );
 
@@ -618,7 +615,7 @@ pcengine_game_controller_multitap #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ)) pcegmutit
         GC_PSX, GC_PSX_ANALOG, GC_PSX_FAST, GC_PSX_ANALOG_FAST: begin
             SNAC_OUT1 = PSX_SNAC_OUT1;
             SNAC_OUT2 = PSX_SNAC_OUT2;
-            // with the GunCon on the port there is no pad: its controls go out apart
+            // with a GunCon in use no pad is read: the gun controls go out apart
             p1_btn_state = i_gun_ena ? 16'h0 : psx_key1;
             p1_joy_state = i_gun_ena ? 32'h80808080 : psx_joy1;
             p2_btn_state = i_gun_ena ? 16'h0 : psx_key2;

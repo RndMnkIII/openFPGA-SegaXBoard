@@ -1,6 +1,7 @@
 // GunCon end to end: the core's video timing (xb_video_timing), the real SNAC module with
-// the PSX pad reader and guncon_sio, analogizer_guncon, a light gun model on port 2 that
-// only sees the sync line and the beam, and a pad on port 1. Usage: sh run.sh
+// the PSX pad reader and guncon_sio, analogizer_guncon, a light gun model on port 1 that
+// only sees the sync line and the beam, and a second device (gun or pad) on port 2.
+// Usage: sh run.sh
 `timescale 1ns/1ps
 module tb_gun;
     reg clk = 0, rst = 1;
@@ -29,13 +30,11 @@ module tb_gun;
     // ------------------------------------------------ DUTs
     reg         allow = 1;
     wire        ena, poll_tgl, done_tgl, ok, seen, sync_low;
-    wire [15:0] gbtn, gx, gy, p1;
+    wire [15:0] gbtn, gx, gy, p1, p2;
     wire [31:0] p1j;
-    wire        pad_ok;
-    wire [15:0] pad_btn;
     reg         cal_btn = 0;
     wire [7:0]  aim_x, aim_y;
-    wire        fire, bomb, coin, start, both;
+    wire        fire, bomb, start;
 
     wire        upd1, upd2, ok2, two, fire2, bomb2;
     wire [15:0] gbtn2, gx2, gy2;
@@ -46,9 +45,9 @@ module tb_gun;
         .ena(ena), .poll_tgl(poll_tgl), .done_tgl(done_tgl), .upd1(upd1), .ok(ok), .buttons(gbtn), .x(gx), .y(gy),
         .upd2(upd2), .ok2(ok2), .buttons2(gbtn2), .x2(gx2), .y2(gy2),
         .two(two), .aim2_x(aim2_x), .aim2_y(aim2_y), .fire2(fire2), .bomb2(bomb2),
-        .pad_ok(pad_ok), .pad_buttons(pad_btn), .cal_btn(cal_btn),
+        .cal_btn(cal_btn),
         .hs(a_hs), .vs(a_vs), .vblank(a_vb),
-        .aim_x(aim_x), .aim_y(aim_y), .fire(fire), .bomb(bomb), .coin(coin), .start(start), .both(both),
+        .aim_x(aim_x), .aim_y(aim_y), .fire(fire), .bomb(bomb), .start(start),
         .sync_low(sync_low)
     );
 
@@ -61,7 +60,7 @@ module tb_gun;
         .i_clk(clk), .i_rst(rst), .conf_AB(1'b1), .game_cont_type(5'h11),
         .i_n64_stick_dirs(1'b0),
         .i_VIB_SW1(2'b00), .i_VIB_DAT1(8'h00), .i_VIB_SW2(2'b00), .i_VIB_DAT2(8'h00),
-        .p1_btn_state(p1), .p1_joy_state(p1j), .p2_btn_state(), .p2_joy_state(),
+        .p1_btn_state(p1), .p1_joy_state(p1j), .p2_btn_state(p2), .p2_joy_state(),
         .p3_btn_state(), .p4_btn_state(), .busy(),
         .CART_BK0_OUT(), .CART_BK0_IN(bk0_in), .CART_BK0_DIR(),
         .CART_BK1_OUT_P76(bk1), .CART_PIN30_OUT(p30), .CART_PIN30_IN(1'b1),
@@ -71,7 +70,6 @@ module tb_gun;
         .o_mouse_ready(),
         .i_gun_ena(ena), .i_gun_poll_tgl(poll_tgl), .o_gun_seen(seen), .o_gun_done_tgl(done_tgl),
         .o_gun_ok(ok), .o_gun_btn(gbtn), .o_gun_x(gx), .o_gun_y(gy),
-        .o_gun_pad_ok(pad_ok), .o_gun_pad_btn(pad_btn),
         .o_gun_upd1(upd1), .o_gun_upd2(upd2), .o_gun_ok2(ok2), .o_gun_btn2(gbtn2), .o_gun_x2(gx2), .o_gun_y2(gy2)
     );
 
@@ -83,7 +81,7 @@ module tb_gun;
     wire beam2 = !a_hb && !a_vb && (int'(a_x) == tx2) && (int'(a_y) == ty2);
     // two devices on the shared lines (pulled up, driven low by the selected one). Both can
     // be moved between ports: port 1 = ATT1 (bk1[6]), port 2 = ATT2 (bk1[7]).
-    int  gun_port = 2, pad_port = 1;
+    int  gun_port = 1, aux_port = 2;
     wire dat_g, ack_g, dat_p, ack_p;
     assign dat   = dat_g & dat_p;
     assign ack_n = ack_g & ack_p;
@@ -92,9 +90,9 @@ module tb_gun;
         .sck(p30), .cmd(p31), .att_n(gun_port == 2 ? bk1[7] : bk1[6]),
         .dat(dat_g), .ack_n(ack_g)
     );
-    guncon_model joy (                           // a normal pad, or with ID 63h a second gun
+    guncon_model joy (                           // a second gun, or with another ID a pad
         .csync_n(link), .beam(beam2), .beam_level(8'hFF),
-        .sck(p30), .cmd(p31), .att_n(pad_port == 2 ? bk1[7] : bk1[6]),
+        .sck(p30), .cmd(p31), .att_n(aux_port == 2 ? bk1[7] : bk1[6]),
         .dat(dat_p), .ack_n(ack_p)
     );
 
@@ -143,18 +141,18 @@ module tb_gun;
     localparam shortint unsigned SELECT = 16'h0001, START = 16'h0008,
                                  TRIANGLE = 16'h1000, CIRCLE = 16'h2000, CROSS = 16'h4000, SQUARE = 16'h8000;
 
-    // calibration with a gun that has its own offset: 'how' selects the button held
-    task automatic calibrate(input int how, input string what);
+    // calibration with a gun that has its own offset, holding the console button
+    task automatic calibrate(input string what);
         int n;
         gun.opt_x = 30; gun.opt_y = 7;
         tx = 160; ty = 112; frames(3);
         check(!near_(int'(aim_x), 128, 8), {what, ": offset visible before calibrating"});
         n = fires;
-        if (how == 1) joy.extra = TRIANGLE; else cal_btn = 1;
+        cal_btn = 1;
         frames(2); gun.trigger = 1; frames(3);
         check(aim_x == 8'd128 && aim_y == 8'd128, {what, ": the shot sets the centre"});
         // the calibrate button is released first, with the trigger still held
-        joy.extra = 0; cal_btn = 0; frames(3);
+        cal_btn = 0; frames(3);
         check(fires == n && !fire, {what, ": the calibration shot is not fired in the game"});
         gun.trigger = 0; frames(3);
         point(40, 30, {what, ", calibrated"});
@@ -168,12 +166,13 @@ module tb_gun;
 
     int hx, hy, n0, n1;
     initial begin
-        joy.dev_id = 8'h41;
+        joy.plugged = 0;
         repeat (100) @(posedge clk); rst = 0;
 
+        // ---------------- one player: a gun on port 1 and nothing else
         frames(4);
-        check(ena && ok, "gun detected on port 2");
-        check(pad_ok, "digital pad read on port 1");
+        check(ena && ok, "gun detected on port 1");
+        check(!two && !ok2, "nothing on port 2");
         point(160, 112, "centre");
         point(2, 2, "top left");
         point(317, 2, "top right");
@@ -189,68 +188,50 @@ module tb_gun;
         gun.aiming = 1; frames(3);
 
         // gun buttons
-        gun.trigger = 1; frames(3); check(fire && !bomb && !coin && !start, "trigger = fire");
-        gun.trigger = 0; gun.btn_a = 1; frames(3); check(bomb && !fire && !coin && !start, "A = missile");
+        gun.trigger = 1; frames(3); check(fire && !bomb && !start, "trigger = fire");
+        gun.trigger = 0; gun.btn_a = 1; frames(3); check(bomb && !fire && !start, "A = missile");
         gun.trigger = 1; frames(3); check(bomb && fire, "trigger and A together: vulcan and missile");
-        gun.trigger = 0; gun.btn_a = 0; gun.btn_b = 1; frames(3); check(start && !fire && !bomb && !coin, "B = start");
-        frames(40); check(start && !coin, "B held: still start, never coin");
-        gun.btn_b = 0; frames(3); check(!start && !bomb && !fire && !coin, "released");
+        gun.trigger = 0; gun.btn_a = 0; gun.btn_b = 1; frames(3); check(start && !fire && !bomb, "B = start");
+        gun.btn_b = 0; frames(3); check(!start && !bomb && !fire, "released");
 
-        // pad on port 1: coin and start; its other buttons are not the gun
-        joy.extra = SELECT; frames(3); check(coin && !start && !fire && !bomb, "pad Select = coin");
-        joy.extra = START;  frames(3); check(start && !coin && !fire && !bomb, "pad Start = start");
-        joy.extra = CROSS | CIRCLE | TRIANGLE; frames(3);
-        check(!fire && !bomb && !coin && !start && !both, "pad buttons do not fire or bomb");
-        joy.extra = SQUARE; frames(3); check(both && !fire && !bomb && !coin && !start, "pad Square = both missiles");
-        joy.extra = 0; frames(3); check(!both, "pad Square released");
-        joy.extra = 0; frames(3); check(!coin && !start, "pad released");
-
-        // calibration from the gun, the pad and the console button
-        // gun A is the missile button now: holding it does not calibrate
+        // gun A is the missile button: holding it does not calibrate
         gun.btn_a = 1; frames(2); gun.trigger = 1; frames(3);
         check(fire && bomb && !(aim_x == 8'd128 && aim_y == 8'd128), "gun A + trigger fires, no calibration");
         gun.btn_a = 0; gun.trigger = 0; frames(3);
-        calibrate(1, "pad Triangle");
-        calibrate(2, "console button");
+        calibrate("console button");
 
-        // DualShock in analog mode (9 bytes) on port 1
-        joy.dev_id = 8'h73; joy.extra = SELECT; frames(4);
-        check(pad_ok && coin && ena && ok, "analog pad: Select = coin");
-        joy.extra = 0;
-        point(200, 100, "with an analog pad");
+        // a pad left in port 2 is ignored
+        joy.dev_id = 8'h41; joy.plugged = 1; joy.extra = SELECT | START | SQUARE | CROSS | CIRCLE | TRIANGLE;
+        frames(6);
+        check(ena && ok && !two && !ok2, "digital pad on port 2: not a gun");
+        check(!start && !fire && !bomb && !fire2 && !bomb2, "digital pad on port 2: ignored");
+        point(200, 100, "with a digital pad on port 2");
+        joy.dev_id = 8'h73; frames(6);
+        check(ena && ok && !two && !start, "analog pad on port 2: ignored");
+        point(120, 80, "with an analog pad on port 2");
 
-        // nothing on port 1: the gun works alone
-        joy.plugged = 0; joy.extra = SELECT; frames(4);
-        check(ena && ok && !pad_ok && !coin && !start, "no pad on port 1");
-        point(120, 80, "without pad");
-        joy.plugged = 1; joy.extra = 0; joy.dev_id = 8'h41; frames(3);
-        check(pad_ok, "pad plugged again");
-
-        // gun unplugged: the pins go back to the pad reader, and the port 1 pad is a pad
-        gun.plugged = 0; frames(75);
-        check(!ena && !fire && !coin, "unplugged: pins given back");
+        // gun unplugged: the pins go back to the pad reader, and the port 2 pad is a pad
+        joy.dev_id = 8'h41; joy.extra = 0; gun.plugged = 0; frames(75);
+        check(!ena && !fire, "unplugged: pins given back");
         joy.extra = SELECT; frames(20); check(!ena, "stays with the pad reader");
-        check(p1 != 16'h0, "port 1 pad reaches the pad word");
-        joy.extra = 0;
+        check(p2 != 16'h0, "port 2 pad reaches the pad word");
+        joy.extra = 0; joy.plugged = 0;
 
-        // a digital pad on port 2 is a pad, not a gun
+        // a digital pad on port 1 is a pad, not a gun
         gun.plugged = 1; gun.dev_id = 8'h41; gun.trigger = 1; frames(40);
-        check(!ena, "digital pad on port 2: no gun");
-        gun.trigger = 0; gun.dev_id = 8'h63;
+        check(!ena, "digital pad on port 1: no gun");
+        check(p1 != 16'h0, "digital pad on port 1: seen as a pad");
+        gun.trigger = 0; gun.plugged = 0; gun.dev_id = 8'h63; frames(3);
 
-        // a gun on port 1 is not taken as a gun: it stays a pad
-        gun.plugged = 0; joy.plugged = 0; frames(3);
-        gun_port = 1; pad_port = 2; gun.plugged = 1; gun.trigger = 1; frames(40);
-        check(!ena, "gun on port 1: not used as a gun");
-        check(p1 != 16'h0, "gun on port 1: seen as a pad");
-        gun.trigger = 0; gun.plugged = 0; frames(3);
-        gun_port = 2; pad_port = 1; gun.plugged = 1; joy.plugged = 1; frames(40);
-        check(ena && ok && pad_ok, "back to port 2 with the pad on port 1");
+        // a gun on port 2 alone is not used: player 1's goes in port 1
+        joy.dev_id = 8'h63; joy.plugged = 1; joy.trigger = 1; frames(40);
+        check(!ena && !fire && !fire2, "gun on port 2 alone: not used as a gun");
+        check(p2 != 16'h0, "gun on port 2 alone: seen as a pad");
+        joy.trigger = 0;
 
-        // ---------------- a second gun in port 1 is player 2
-        joy.plugged = 0; joy.dev_id = 8'h63; frames(3); joy.plugged = 1; frames(8);
+        // ---------------- two players: the second gun was already there when gun 1 arrives
+        gun.plugged = 1; frames(40);
         check(ena && ok && two && ok2, "two guns detected");
-        check(!pad_ok && !coin && !both, "no pad while the second gun is there");
         watch_vs = 1;
         n0 = gun.polls; n1 = joy.polls; frames(20);
         check(near_(gun.polls - n0, 10, 1) && near_(joy.polls - n1, 10, 1),
@@ -262,7 +243,7 @@ module tb_gun;
         gun.trigger = 1; frames(5); check(fire && !fire2, "gun 1 trigger fires player 1 only");
         gun.trigger = 0; joy.trigger = 1; frames(5); check(fire2 && !fire, "gun 2 trigger fires player 2 only");
         joy.trigger = 0; joy.btn_a = 1; frames(5); check(bomb2 && !bomb && !fire2, "gun 2 A = player 2 missile");
-        joy.btn_a = 0; joy.btn_b = 1; frames(5); check(start && !bomb2 && !fire2 && !coin, "gun 2 B = start");
+        joy.btn_a = 0; joy.btn_b = 1; frames(5); check(start && !bomb2 && !fire2, "gun 2 B = start");
         joy.btn_b = 0; gun.btn_a = 1; frames(5); check(bomb && !bomb2 && !start, "gun 1 A = player 1 missile");
         gun.btn_a = 0; frames(5); check(!fire && !fire2 && !bomb && !bomb2 && !start, "both released");
         // each gun keeps its own calibration
@@ -277,17 +258,14 @@ module tb_gun;
         check(in_vsync == 0, $sformatf("reads running into the vertical sync: %0d", in_vsync));
         watch_vs = 0;
 
-        // second gun unplugged, then a pad in its place
+        // second gun unplugged, then plugged again
         joy.plugged = 0; frames(12);
         check(ena && ok && !two && !fire2 && !bomb2, "gun 2 unplugged: player 1 goes on");
         point(100, 100, "after gun 2 left");
-        joy.opt_x = 0; joy.opt_y = 0; joy.dev_id = 8'h41; joy.plugged = 1; joy.extra = SELECT; frames(8);
-        check(pad_ok && coin && !two, "a pad in port 1 works again");
-        joy.extra = 0; frames(3);
+        joy.opt_x = 0; joy.opt_y = 0; joy.plugged = 1; frames(8);
+        check(two, "gun 2 plugged again");
 
         // player 1's gun unplugged with two guns: the pins go back to the pad reader
-        joy.plugged = 0; joy.dev_id = 8'h63; frames(3); joy.plugged = 1; frames(8);
-        check(two, "two guns again");
         gun.plugged = 0; frames(150);
         check(!ena && !fire && !fire2 && !two, "gun 1 unplugged: pins given back");
         gun.plugged = 1; joy.plugged = 0; frames(40);
@@ -295,11 +273,11 @@ module tb_gun;
 
         // not a gun game / not PSX: everything off
         allow = 0; joy.dev_id = 8'h41; joy.plugged = 1; frames(3);
-        check(!ena && !sync_low && !fire && !coin, "not allowed: off, sync line released");
+        check(!ena && !sync_low && !fire && !start, "not allowed: off, sync line released");
 
         check(glitches == 0, $sformatf("sync line glitches: %0d", glitches));
         check(gun.errors == 0 && gun.polls > 50, $sformatf("gun model errors %0d, polls %0d", gun.errors, gun.polls));
-        check(joy.errors == 0 && joy.polls > 50, $sformatf("pad model errors %0d, polls %0d", joy.errors, joy.polls));
+        check(joy.errors == 0 && joy.polls > 50, $sformatf("port 2 model errors %0d, polls %0d", joy.errors, joy.polls));
         if (errors == 0) $display("PASS gun (%0d checks)", checks);
         else             $display("FAIL gun: %0d of %0d", errors, checks);
         $finish;

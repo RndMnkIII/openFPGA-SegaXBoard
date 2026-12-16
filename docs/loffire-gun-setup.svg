@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1345" viewBox="0 0 1200 1345" font-family="DejaVu Sans, Arial, sans-serif">
+<rect width="1200" height="1345" fill="#ffffff"/>
+<text x="600.0" y="58" font-size="40" fill="#1f2933" text-anchor="middle" font-weight="bold">Line of Fire: connecting the light guns</text>
+<text x="40" y="130" font-size="34" fill="#1d4ed8" text-anchor="start" font-weight="bold">1 PLAYER</text>
+<text x="250" y="130" font-size="30" fill="#1f2933" text-anchor="start" font-weight="normal">gun in port 1</text>
+<rect x="60" y="160" width="350" height="215" rx="14" fill="#f9fafb" stroke="#1f2933" stroke-width="4"/>
+<text x="235" y="196" font-size="22" fill="#1f2933" text-anchor="middle" font-weight="bold">SNAC adapter (PlayStation)</text>
+<rect x="90" y="215" width="290" height="60" rx="14" fill="#1f2933" stroke="#1f2933" stroke-width="4"/>
+<text x="235" y="255" font-size="30" fill="#ffffff" text-anchor="middle" font-weight="bold">PORT 1</text>
+<rect x="90" y="295" width="290" height="60" rx="14" fill="#ffffff" stroke="#6b7280" stroke-width="4" stroke-dasharray="9 7"/>
+<text x="235" y="334" font-size="26" fill="#6b7280" text-anchor="middle" font-weight="normal">PORT 2: empty</text>
+<g transform="translate(720 160) scale(0.45) translate(-300 -280)">
+<g stroke="#1f2933" stroke-width="6" fill="#e5e7eb" stroke-linejoin="round">
+<path d="M330 280 h420 q30 0 30 30 v62 q0 14 -14 14 h-66 l52 188 q6 24 -18 30 l-78 20 q-22 4 -30 -18 l-62 -194 h-84 q-26 0 -34 -24 l-6 -18 h-110 q-18 0 -18 -18 v-54 q0 -18 18 -18 z"/>
+<rect x="300" y="300" width="32" height="46" rx="6" fill="#9ca3af"/>
+<path d="M468 386 q-6 86 72 92 l36 -4" fill="none"/>
+<path d="M548 386 q-6 40 -30 56" fill="none" stroke-width="14" stroke-linecap="round"/>
+</g>
+</g>
+<polyline points="380,245 620,245 620,360 850,360 872,316" fill="none" stroke="#1f2933" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="965" y="215" font-size="30" fill="#1d4ed8" text-anchor="start" font-weight="bold">PLAYER 1</text>
+<rect x="60" y="410" width="350" height="74" rx="14" fill="#fef9c3" stroke="#1f2933" stroke-width="4"/>
+<text x="235" y="443" font-size="26" fill="#1f2933" text-anchor="middle" font-weight="bold">Pocket LINK port</text>
+<text x="235" y="471" font-size="22" fill="#1f2933" text-anchor="middle" font-weight="normal">gun sync cable</text>
+<polyline points="410,447 660,447" fill="none" stroke="#eab308" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="660" cy="447" r="19" fill="#eab308" stroke="#1f2933" stroke-width="4"/>
+<circle cx="660" cy="447" r="5" fill="#1f2933"/>
+<text x="695" y="456" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">video plug of the gun</text>
+<line x1="40" y1="530" x2="1160" y2="530" stroke="#d1d5db" stroke-width="3"/>
+<text x="40" y="592" font-size="34" fill="#c2410c" text-anchor="start" font-weight="bold">2 PLAYERS</text>
+<text x="275" y="592" font-size="30" fill="#1f2933" text-anchor="start" font-weight="normal">gun 1 in port 1, gun 2 in port 2</text>
+<rect x="60" y="625" width="350" height="215" rx="14" fill="#f9fafb" stroke="#1f2933" stroke-width="4"/>
+<text x="235" y="661" font-size="22" fill="#1f2933" text-anchor="middle" font-weight="bold">SNAC adapter (PlayStation)</text>
+<rect x="90" y="680" width="290" height="60" rx="14" fill="#1f2933" stroke="#1f2933" stroke-width="4"/>
+<text x="235" y="720" font-size="30" fill="#ffffff" text-anchor="middle" font-weight="bold">PORT 1</text>
+<rect x="90" y="760" width="290" height="60" rx="14" fill="#1f2933" stroke="#1f2933" stroke-width="4"/>
+<text x="235" y="800" font-size="30" fill="#ffffff" text-anchor="middle" font-weight="bold">PORT 2</text>
+<g transform="translate(720 625) scale(0.45) translate(-300 -280)">
+<g stroke="#1f2933" stroke-width="6" fill="#e5e7eb" stroke-linejoin="round">
+<path d="M330 280 h420 q30 0 30 30 v62 q0 14 -14 14 h-66 l52 188 q6 24 -18 30 l-78 20 q-22 4 -30 -18 l-62 -194 h-84 q-26 0 -34 -24 l-6 -18 h-110 q-18 0 -18 -18 v-54 q0 -18 18 -18 z"/>
+<rect x="300" y="300" width="32" height="46" rx="6" fill="#9ca3af"/>
+<path d="M468 386 q-6 86 72 92 l36 -4" fill="none"/>
+<path d="M548 386 q-6 40 -30 56" fill="none" stroke-width="14" stroke-linecap="round"/>
+</g>
+</g>
+<g transform="translate(720 875) scale(0.45) translate(-300 -280)">
+<g stroke="#1f2933" stroke-width="6" fill="#e5e7eb" stroke-linejoin="round">
+<path d="M330 280 h420 q30 0 30 30 v62 q0 14 -14 14 h-66 l52 188 q6 24 -18 30 l-78 20 q-22 4 -30 -18 l-62 -194 h-84 q-26 0 -34 -24 l-6 -18 h-110 q-18 0 -18 -18 v-54 q0 -18 18 -18 z"/>
+<rect x="300" y="300" width="32" height="46" rx="6" fill="#9ca3af"/>
+<path d="M468 386 q-6 86 72 92 l36 -4" fill="none"/>
+<path d="M548 386 q-6 40 -30 56" fill="none" stroke-width="14" stroke-linecap="round"/>
+</g>
+</g>
+<polyline points="380,710 620,710 620,820 850,820 872,781" fill="none" stroke="#1f2933" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="380,790 520,790 520,1070 850,1070 872,1031" fill="none" stroke="#1f2933" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="965" y="680" font-size="30" fill="#1d4ed8" text-anchor="start" font-weight="bold">PLAYER 1</text>
+<text x="965" y="930" font-size="30" fill="#c2410c" text-anchor="start" font-weight="bold">PLAYER 2</text>
+<rect x="60" y="1095" width="350" height="74" rx="14" fill="#fef9c3" stroke="#1f2933" stroke-width="4"/>
+<text x="235" y="1128" font-size="26" fill="#1f2933" text-anchor="middle" font-weight="bold">Pocket LINK port</text>
+<text x="235" y="1156" font-size="22" fill="#1f2933" text-anchor="middle" font-weight="normal">gun sync cable</text>
+<polyline points="410,1132 870,1132" fill="none" stroke="#eab308" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="560" cy="1132" r="19" fill="#eab308" stroke="#1f2933" stroke-width="4"/>
+<circle cx="560" cy="1132" r="5" fill="#1f2933"/>
+<circle cx="870" cy="1132" r="19" fill="#eab308" stroke="#1f2933" stroke-width="4"/>
+<circle cx="870" cy="1132" r="5" fill="#1f2933"/>
+<text x="560" y="1183" font-size="24" fill="#1d4ed8" text-anchor="middle" font-weight="bold">video plug, gun 1</text>
+<text x="870" y="1183" font-size="24" fill="#c2410c" text-anchor="middle" font-weight="bold">video plug, gun 2</text>
+<text x="40" y="1236" font-size="27" fill="#1f2933" text-anchor="start" font-weight="normal">Both video plugs need the sync signal: stack one plug on the other,</text>
+<text x="40" y="1272" font-size="27" fill="#1f2933" text-anchor="start" font-weight="normal">or use an RCA Y adapter. Two guns are not tested on hardware yet.</text>
+<text x="40" y="1318" font-size="25" fill="#6b7280" text-anchor="start" font-weight="normal">No gamepad and no menu option. Video on a 15 kHz CRT.</text>
+</svg>

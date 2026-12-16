@@ -1,100 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1640" viewBox="0 0 1200 1640" font-family="DejaVu Sans, Arial, sans-serif">
-<rect width="1200" height="1640" fill="#ffffff"/>
-<text x="600.0" y="56" font-size="40" fill="#1f2933" text-anchor="middle" font-weight="bold" font-style="normal">Line of Fire: controls</text>
-<text x="40" y="120" font-size="30" fill="#1f2933" text-anchor="start" font-weight="bold" font-style="normal">Light gun (GunCon / G-Con 45), left side view</text>
-<text x="40" y="156" font-size="24" fill="#6b7280" text-anchor="start" font-weight="normal" font-style="normal">Player 1: SNAC port 2.  Player 2 (optional): SNAC port 1.  Same buttons.</text>
-<g stroke="#1f2933" stroke-width="5" fill="#e5e7eb" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1560" viewBox="0 0 1200 1560" font-family="DejaVu Sans, Arial, sans-serif">
+<rect width="1200" height="1560" fill="#ffffff"/>
+<text x="600.0" y="58" font-size="40" fill="#1f2933" text-anchor="middle" font-weight="bold">Line of Fire: buttons with light guns</text>
+<text x="40" y="130" font-size="34" fill="#1f2933" text-anchor="start" font-weight="bold">On the gun</text>
+<text x="300" y="130" font-size="28" fill="#6b7280" text-anchor="start" font-weight="normal">(the same for both players)</text>
+<g transform="translate(0 -30)">
+<g stroke="#1f2933" stroke-width="6" fill="#e5e7eb" stroke-linejoin="round">
 <path d="M330 280 h420 q30 0 30 30 v62 q0 14 -14 14 h-66 l52 188 q6 24 -18 30 l-78 20 q-22 4 -30 -18 l-62 -194 h-84 q-26 0 -34 -24 l-6 -18 h-110 q-18 0 -18 -18 v-54 q0 -18 18 -18 z"/>
 <rect x="300" y="300" width="32" height="46" rx="6" fill="#9ca3af"/>
 <path d="M468 386 q-6 86 72 92 l36 -4" fill="none"/>
 <path d="M548 386 q-6 40 -30 56" fill="none" stroke-width="14" stroke-linecap="round"/>
 </g>
-<path d="M700 588 q30 70 150 62" fill="none" stroke="#9ca3af" stroke-width="10" stroke-linecap="round"/>
-<text x="865" y="640" font-size="22" fill="#6b7280" text-anchor="start" font-weight="normal" font-style="normal">cable: SNAC plug,</text>
-<text x="865" y="668" font-size="22" fill="#6b7280" text-anchor="start" font-weight="normal" font-style="normal">sync to the link port</text>
-<circle cx="455" cy="335" r="38" fill="none" stroke="#b45309" stroke-width="4" stroke-dasharray="7 6"/>
+<circle cx="455" cy="335" r="38" fill="none" stroke="#b45309" stroke-width="5" stroke-dasharray="7 6"/>
 <circle cx="455" cy="335" r="27" fill="#1d4ed8" stroke="#1f2933" stroke-width="4"/>
-<text x="455" y="345" font-size="28" fill="#ffffff" text-anchor="middle" font-weight="bold" font-style="normal">A</text>
-<polyline points="528,436 390,520 300,520" fill="none" stroke="#c2410c" stroke-width="3"/>
+<text x="455" y="345" font-size="28" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<polyline points="528,436 390,520 320,520" fill="none" stroke="#c2410c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="528" cy="436" r="6" fill="#c2410c"/>
-<text x="40" y="500" font-size="28" fill="#c2410c" text-anchor="start" font-weight="bold" font-style="normal">Trigger</text>
-<text x="40" y="532" font-size="24" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">Vulcan (machine gun)</text>
-<polyline points="466,315 540,235 850,235" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<text x="40" y="505" font-size="30" fill="#c2410c" text-anchor="start" font-weight="bold">TRIGGER</text>
+<text x="40" y="539" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Vulcan (machine gun)</text>
+<polyline points="466,315 540,225 850,225" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="466" cy="315" r="6" fill="#1d4ed8"/>
-<text x="865" y="244" font-size="28" fill="#1d4ed8" text-anchor="start" font-weight="bold" font-style="normal">A (left side)</text>
-<text x="865" y="276" font-size="24" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">Missile / grenade</text>
-<text x="865" y="308" font-size="24" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">launcher</text>
-<polyline points="428,308 370,235 330,235" fill="none" stroke="#b45309" stroke-width="3"/>
+<text x="865" y="235" font-size="30" fill="#1d4ed8" text-anchor="start" font-weight="bold">A, left side</text>
+<text x="865" y="269" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Missile</text>
+<text x="865" y="303" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">(grenade launcher)</text>
+<polyline points="428,308 370,225 300,225" fill="none" stroke="#b45309" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="428" cy="308" r="6" fill="#b45309"/>
-<text x="40" y="244" font-size="28" fill="#b45309" text-anchor="start" font-weight="bold" font-style="normal">B (right side)</text>
-<text x="40" y="276" font-size="24" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">Start *</text>
-<text x="40" y="308" font-size="24" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">same spot, far side</text>
-<polyline points="300,323 250,323 250,380" fill="none" stroke="#1f2933" stroke-width="3"/>
-<circle cx="300" cy="323" r="6" fill="#1f2933"/>
-<text x="40" y="410" font-size="28" fill="#1f2933" text-anchor="start" font-weight="bold" font-style="normal">Aim</text>
-<text x="40" y="442" font-size="24" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">at a 15 kHz CRT</text>
-<line x1="40" y1="690" x2="1160" y2="690" stroke="#d1d5db" stroke-width="3"/>
-<text x="40" y="740" font-size="30" fill="#1f2933" text-anchor="start" font-weight="bold" font-style="normal">Analogue Pocket</text>
-<text x="40" y="776" font-size="24" fill="#6b7280" text-anchor="start" font-weight="normal" font-style="normal">Grey lines do not apply to player 1 while a light gun is in use.</text>
-<g stroke="#1f2933" stroke-width="5" fill="#e5e7eb">
-<rect x="410" y="834" width="90" height="36" rx="10"/>
-<rect x="700" y="834" width="90" height="36" rx="10"/>
-<rect x="390" y="860" width="420" height="560" rx="28"/>
-<rect x="430" y="896" width="340" height="270" rx="8" fill="#374151"/>
+<text x="40" y="235" font-size="30" fill="#b45309" text-anchor="start" font-weight="bold">B, right side</text>
+<text x="40" y="269" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Start *</text>
+<text x="40" y="303" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">same spot, far side</text>
 </g>
-<text x="455" y="858" font-size="22" fill="#1f2933" text-anchor="middle" font-weight="bold" font-style="normal">L</text>
-<text x="745" y="858" font-size="22" fill="#1f2933" text-anchor="middle" font-weight="bold" font-style="normal">R</text>
-<path d="M473 1198 h44 v40 h40 v44 h-40 v40 h-44 v-40 h-40 v-44 h40 z" fill="#1f2933"/>
-<circle cx="702" cy="1208" r="27" fill="#1f2933"/>
-<text x="702" y="1217" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold" font-style="normal">X</text>
-<circle cx="650" cy="1260" r="27" fill="#1f2933"/>
-<text x="650" y="1269" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold" font-style="normal">Y</text>
-<circle cx="754" cy="1260" r="27" fill="#1f2933"/>
-<text x="754" y="1269" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold" font-style="normal">A</text>
-<circle cx="702" cy="1312" r="27" fill="#1f2933"/>
-<text x="702" y="1321" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold" font-style="normal">B</text>
-<rect x="471" y="1359" width="68" height="26" rx="13" fill="#1f2933"/>
-<rect x="561" y="1359" width="68" height="26" rx="13" fill="#1f2933"/>
-<polyline points="410,852 330,852" fill="none" stroke="#1d4ed8" stroke-width="3"/>
-<circle cx="410" cy="852" r="6" fill="#1d4ed8"/>
-<text x="40" y="860" font-size="28" fill="#1d4ed8" text-anchor="start" font-weight="bold" font-style="normal">L</text>
-<text x="40" y="892" font-size="23" fill="#9ca3af" text-anchor="start" font-weight="normal" font-style="normal">Missile</text>
-<polyline points="433,1260 300,1260" fill="none" stroke="#1f2933" stroke-width="3"/>
-<circle cx="433" cy="1260" r="6" fill="#1f2933"/>
-<text x="40" y="1254" font-size="28" fill="#1f2933" text-anchor="start" font-weight="bold" font-style="normal">D-pad / stick</text>
-<text x="40" y="1286" font-size="23" fill="#9ca3af" text-anchor="start" font-weight="normal" font-style="normal">Aim (moves the</text>
-<text x="40" y="1318" font-size="23" fill="#9ca3af" text-anchor="start" font-weight="normal" font-style="normal">crosshair)</text>
-<polyline points="505,1385 505,1460 300,1460" fill="none" stroke="#b45309" stroke-width="3"/>
-<circle cx="505" cy="1385" r="6" fill="#b45309"/>
-<text x="40" y="1468" font-size="28" fill="#b45309" text-anchor="start" font-weight="bold" font-style="normal">Select</text>
-<text x="40" y="1500" font-size="23" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">Insert coin</text>
-<polyline points="790,852 850,852" fill="none" stroke="#c2410c" stroke-width="3"/>
-<circle cx="790" cy="852" r="6" fill="#c2410c"/>
-<text x="865" y="860" font-size="28" fill="#c2410c" text-anchor="start" font-weight="bold" font-style="normal">R</text>
-<text x="865" y="892" font-size="23" fill="#9ca3af" text-anchor="start" font-weight="normal" font-style="normal">Vulcan</text>
-<polyline points="729,1208 826,1208 826,972 850,972" fill="none" stroke="#1f2933" stroke-width="3"/>
-<circle cx="729" cy="1208" r="6" fill="#1f2933"/>
-<text x="865" y="980" font-size="28" fill="#1f2933" text-anchor="start" font-weight="bold" font-style="normal">X</text>
-<text x="865" y="1012" font-size="23" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">With a gun: hold it</text>
-<text x="865" y="1044" font-size="23" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">and shoot the centre</text>
-<text x="865" y="1076" font-size="23" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">of the screen to</text>
-<text x="865" y="1108" font-size="23" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">calibrate</text>
-<polyline points="781,1260 838,1260 838,1190 850,1190" fill="none" stroke="#c2410c" stroke-width="3"/>
-<circle cx="781" cy="1260" r="6" fill="#c2410c"/>
-<text x="865" y="1198" font-size="28" fill="#c2410c" text-anchor="start" font-weight="bold" font-style="normal">A</text>
-<text x="865" y="1230" font-size="23" fill="#9ca3af" text-anchor="start" font-weight="normal" font-style="normal">Vulcan</text>
-<polyline points="729,1312 850,1312" fill="none" stroke="#1d4ed8" stroke-width="3"/>
-<circle cx="729" cy="1312" r="6" fill="#1d4ed8"/>
-<text x="865" y="1320" font-size="28" fill="#1d4ed8" text-anchor="start" font-weight="bold" font-style="normal">B</text>
-<text x="865" y="1352" font-size="23" fill="#9ca3af" text-anchor="start" font-weight="normal" font-style="normal">Missile</text>
-<polyline points="650,1287 650,1398 850,1398" fill="none" stroke="#1d4ed8" stroke-width="3"/>
-<circle cx="650" cy="1287" r="6" fill="#1d4ed8"/>
-<text x="865" y="1406" font-size="28" fill="#1d4ed8" text-anchor="start" font-weight="bold" font-style="normal">Y</text>
-<text x="865" y="1438" font-size="23" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">Both MISSILE buttons **</text>
-<polyline points="595,1385 595,1488 850,1488" fill="none" stroke="#b45309" stroke-width="3"/>
-<circle cx="595" cy="1385" r="6" fill="#b45309"/>
-<text x="865" y="1496" font-size="28" fill="#b45309" text-anchor="start" font-weight="bold" font-style="normal">Start</text>
-<text x="865" y="1528" font-size="23" fill="#1f2933" text-anchor="start" font-weight="normal" font-style="normal">Start *</text>
-<text x="40" y="1574" font-size="22" fill="#6b7280" text-anchor="start" font-weight="normal" font-style="normal">* The cabinet has no Start button: in this game the line is a service input.</text>
-<text x="40" y="1610" font-size="22" fill="#6b7280" text-anchor="start" font-weight="normal" font-style="normal">** Player 1 and 2 together: it is how the GUN ADJUSTMENT screen is left.</text>
+<line x1="40" y1="640" x2="1160" y2="640" stroke="#d1d5db" stroke-width="3"/>
+<text x="40" y="700" font-size="34" fill="#1f2933" text-anchor="start" font-weight="bold">On the Pocket</text>
+<text x="360" y="700" font-size="28" fill="#6b7280" text-anchor="start" font-weight="normal">you only need these four</text>
+<g stroke="#1f2933" stroke-width="5" fill="#e5e7eb">
+<rect x="410" y="764" width="90" height="36" rx="10"/>
+<rect x="700" y="764" width="90" height="36" rx="10"/>
+<rect x="390" y="790" width="420" height="560" rx="28"/>
+<rect x="430" y="826" width="340" height="270" rx="8" fill="#374151"/>
+</g>
+<path d="M473 1128 h44 v40 h40 v44 h-40 v40 h-44 v-40 h-40 v-44 h40 z" fill="#c3c8d0"/>
+<circle cx="702" cy="1138" r="27" fill="#1f2933"/>
+<text x="702" y="1147" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">X</text>
+<circle cx="650" cy="1190" r="27" fill="#1d4ed8"/>
+<text x="650" y="1199" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">Y</text>
+<circle cx="754" cy="1190" r="27" fill="#c3c8d0"/>
+<text x="754" y="1199" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<circle cx="702" cy="1242" r="27" fill="#c3c8d0"/>
+<text x="702" y="1251" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">B</text>
+<rect x="471" y="1289" width="68" height="26" rx="13" fill="#b45309"/>
+<rect x="561" y="1289" width="68" height="26" rx="13" fill="#b45309"/>
+<polyline points="505,1315 505,1390 320,1390" fill="none" stroke="#b45309" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="505" cy="1315" r="6" fill="#b45309"/>
+<text x="40" y="1400" font-size="30" fill="#b45309" text-anchor="start" font-weight="bold">SELECT</text>
+<text x="40" y="1434" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Insert coin</text>
+<polyline points="729,1138 826,1138 826,902 850,902" fill="none" stroke="#1f2933" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="729" cy="1138" r="6" fill="#1f2933"/>
+<text x="865" y="912" font-size="30" fill="#1f2933" text-anchor="start" font-weight="bold">X</text>
+<text x="865" y="946" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Calibrate: hold it</text>
+<text x="865" y="980" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">and shoot the</text>
+<text x="865" y="1014" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">centre of the</text>
+<text x="865" y="1048" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">screen</text>
+<polyline points="650,1217 650,1320 850,1320" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="650" cy="1217" r="6" fill="#1d4ed8"/>
+<text x="865" y="1230" font-size="30" fill="#1d4ed8" text-anchor="start" font-weight="bold">Y</text>
+<text x="865" y="1264" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Both players’</text>
+<text x="865" y="1298" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">MISSILE</text>
+<text x="865" y="1332" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">buttons **</text>
+<polyline points="595,1315 595,1418 850,1418" fill="none" stroke="#b45309" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="595" cy="1315" r="6" fill="#b45309"/>
+<text x="865" y="1428" font-size="30" fill="#b45309" text-anchor="start" font-weight="bold">START</text>
+<text x="865" y="1462" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Start *</text>
+<text x="40" y="1508" font-size="23" fill="#6b7280" text-anchor="start" font-weight="normal">* The cabinet has no Start button: in this game the line is a service input.</text>
+<text x="40" y="1544" font-size="23" fill="#6b7280" text-anchor="start" font-weight="normal">** It is how the game’s GUN ADJUSTMENT screen is left.</text>
 </svg>

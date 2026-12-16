@@ -5,25 +5,22 @@
 //
 //  * 'allow' (gun game and a PSX SNAC type) puts the composite sync on 'sync_low' so
 //    the gun can measure the beam.
-//  * The gun goes in SNAC port 2. The normal PSX reader reports 'id_seen' when port 2
-//    answers with ID 0x63. Only then 'ena' hands the pins to guncon_sio.sv, polled once
-//    per frame after the last visible line: the gun (port 2) and then a normal pad in
-//    port 1. After LOST_POLLS failed gun polls the pins go back to the pad reader.
+//  * Player 1's gun goes in port 1 of the SNAC adapter, player 2's in port 2. The normal
+//    PSX reader reports 'id_seen' when port 1 answers with ID 0x63. Only then 'ena' hands
+//    the pins to guncon_sio.sv, polled once per frame after the last visible line. After
+//    LOST_POLLS failed polls of gun 1 the pins go back to the pad reader.
 //  * Position: 0..255 per axis, as the game's gun ADC (MAME lightgun ports):
 //        aim_x = (X - X_ORG) * 5/8      X counts 8 MHz periods from the hsync edge
 //        aim_y = (Y - Y_ORG) * 8/7      Y counts lines from the vsync edge
 //    The factors are for 320x224 at 6.25 MHz. Without light the last position is kept.
 //  * Gun, as the two buttons of each cabinet gun: trigger = vulcan (fire), A = missile /
 //    grenade launcher (bomb). B = Start, the same line as the Pocket's Start.
-//  * Pad in port 1: Select = coin, Start = start, Triangle = calibrate, Square = both
-//    MISSILE buttons (how the game's GUN ADJUSTMENT screen is left). Its other buttons
-//    do nothing: aim, fire and bomb are the gun's only. core_top.sv does the same with
-//    the Pocket buttons (Select, Start, X = 'cal_btn', Y = both missiles).
-//  * Calibration: hold Triangle (pad) or X (Pocket) and shoot the centre of the screen.
+//  * No PlayStation pad is needed (nor read) in gun mode: coin, start and both MISSILE
+//    buttons come from the Pocket (core_top.sv: Select, Start, Y).
+//  * Calibration: hold the Pocket's X ('cal_btn') and shoot the centre of the screen.
 //    That trigger pull is not fired in game. Each gun keeps its own offsets.
-//  * Two players: a second GunCon in port 1 is detected by itself and takes the place of
-//    the pad. Player 1 stays on port 2. The guns are then read on alternate frames and
-//    both measure from the same sync line.
+//  * Two players: a GunCon in port 2 is detected by itself. The guns are then read on
+//    alternate frames and both measure from the same sync line.
 `default_nettype none
 
 module analogizer_guncon #(
@@ -42,18 +39,16 @@ module analogizer_guncon #(
     output reg         ena,
     output reg         poll_tgl,
     input  wire        done_tgl,
-    input  wire        upd1,             // this poll read port 2
+    input  wire        upd1,             // this poll read port 1
     input  wire        ok,
     input  wire [15:0] buttons,          // active low
     input  wire [15:0] x,
     input  wire [15:0] y,
-    input  wire        upd2,             // this poll read port 1
-    input  wire        ok2,              // second gun on port 1
+    input  wire        upd2,             // this poll read port 2
+    input  wire        ok2,              // second gun on port 2
     input  wire [15:0] buttons2,
     input  wire [15:0] x2,
     input  wire [15:0] y2,
-    input  wire        pad_ok,           // normal pad in port 1
-    input  wire [15:0] pad_buttons,      // active low
     input  wire        cal_btn,          // calibrate button of the console (active high)
 
     // raster sent to the CRT (active high)
@@ -72,10 +67,8 @@ module analogizer_guncon #(
     output wire [7:0]  aim2_y,
     output wire        fire2,
     output wire        bomb2,
-    // shared controls
-    output reg         coin,
+    // shared control
     output wire        start,
-    output reg         both,             // pad Square: both MISSILE buttons
     output reg         sync_low          // 1: pull the gun sync line low
 );
 
@@ -101,27 +94,21 @@ module analogizer_guncon #(
     end
 
     // ------------------------------------------------- the two guns
-    wire pad_coin  = pad_ok & ~pad_buttons[0];       // Select
-    wire pad_start = pad_ok & ~pad_buttons[3];       // Start
-    wire pad_cal   = pad_ok & ~pad_buttons[12];      // Triangle
-    wire cal       = pad_cal | cal_btn;
-
     wire        clr = rst || !allow || !ena;
-    reg         pad_start_q = 1'b0;
     wire        fire_1, bomb_1, start_1, fire_2, bomb_2, start_2;
 
     analogizer_gun #(.X_ORG(X_ORG), .Y_ORG(Y_ORG)) gun1 (
-        .clk(clk), .clr(clr), .upd(ena && done && upd1), .ok(ok), .buttons(buttons), .x(x), .y(y), .cal(cal),
+        .clk(clk), .clr(clr), .upd(ena && done && upd1), .ok(ok), .buttons(buttons), .x(x), .y(y), .cal(cal_btn),
         .aim_x(aim_x), .aim_y(aim_y), .fire(fire_1), .bomb(bomb_1), .start(start_1));
     analogizer_gun #(.X_ORG(X_ORG), .Y_ORG(Y_ORG)) gun2 (
-        .clk(clk), .clr(clr), .upd(ena && done && upd2 && ok2), .ok(ok2), .buttons(buttons2), .x(x2), .y(y2), .cal(cal),
+        .clk(clk), .clr(clr), .upd(ena && done && upd2 && ok2), .ok(ok2), .buttons(buttons2), .x(x2), .y(y2), .cal(cal_btn),
         .aim_x(aim2_x), .aim_y(aim2_y), .fire(fire_2), .bomb(bomb_2), .start(start_2));
 
     assign fire  = fire_1;
     assign bomb  = bomb_1;
     assign fire2 = fire_2 & two;
     assign bomb2 = bomb_2 & two;
-    assign start = start_1 | (start_2 & two) | pad_start_q;
+    assign start = start_1 | (start_2 & two);
 
     reg [6:0] lost = 7'd0;
     reg [6:0] hold = 7'd0;                // frames after giving the port back
@@ -129,24 +116,19 @@ module analogizer_guncon #(
 
     initial begin
         ena = 1'b0; poll_tgl = 1'b0; two = 1'b0;
-        coin = 1'b0; both = 1'b0; sync_low = 1'b0;
+        sync_low = 1'b0;
     end
 
     always @(posedge clk) begin
         if (rst || !allow) begin
             ena <= 1'b0; lost <= 7'd0; hold <= 7'd0; two <= 1'b0; lost2 <= 3'd0;
-            coin <= 1'b0; pad_start_q <= 1'b0; both <= 1'b0;
         end else begin
             if (vb_rise && hold != 7'd0) hold <= hold - 7'd1;
             if (!ena) begin
                 if (id_seen && hold == 7'd0) begin ena <= 1'b1; lost <= 7'd0; end
                 two <= 1'b0; lost2 <= 3'd0;
-                coin <= 1'b0; pad_start_q <= 1'b0; both <= 1'b0;
             end else if (done) begin
-                coin        <= pad_coin;
-                pad_start_q <= pad_start;
-                both        <= pad_ok && !pad_buttons[15];
-                // second gun: there while port 1 answers as a GunCon
+                // second gun: there while port 2 answers as a GunCon
                 if (upd2) begin
                     if (ok2) begin two <= 1'b1; lost2 <= 3'd0; end
                     else if (two) begin

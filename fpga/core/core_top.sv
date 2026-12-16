@@ -343,10 +343,10 @@ wire [7:0] ax=axis(joy_b[7:0],1'b0);
 wire [7:0] ay=axis(joy_b[15:8],invert_y && !board_desc.gun_inputs);
 wire [7:0] at_y=axis(joy_b[31:24],invert_t);
 
-// GunCon (SNAC PSX port 2): while it is in use, aim, fire and bomb are only the gun's. Coin,
-// start, service and test come from the Pocket's Select/Start (with the gun's B button and
-// the Select/Start of a pad in port 1 added), and Pocket X calibrates.
-wire gun_active, gun_fire, gun_bomb, gun_coin, gun_start, gun_both;
+// GunCon (SNAC PSX, port 1 = player 1, port 2 = player 2): while one is in use, aim, fire and
+// bomb are only the gun's. Coin, start, service and test come from the Pocket's Select/Start
+// (with the gun's B button added to Start), and Pocket X calibrates.
+wire gun_active, gun_fire, gun_bomb, gun_start;
 wire gun2_active, gun2_fire, gun2_bomb;
 wire [7:0] gun_aim_x, gun_aim_y, gun2_aim_x, gun2_aim_y;
 
@@ -356,7 +356,7 @@ wire        gun_pads = board_desc.gun_inputs;
 wire        pad_fire = pad[4] | (gun_pads & (pad[9] | pad[11]));
 wire        pad_bomb = pad[5] | (gun_pads & pad[8]);
 wire [15:0] pad_in = !gun_active ? {pad[15:6], pad_bomb, pad_fire, pad[3:0]} :
-                     {pad[15] | gun_start, pad[14] | gun_coin, pad[13:6], gun_bomb, gun_fire, pad[3:0]};
+                     {pad[15] | gun_start, pad[14:6], gun_bomb, gun_fire, pad[3:0]};
 
 // Player 2, only in Line of Fire: a second SNAC pad (assignment P1/P2), a second Pocket
 // controller or a second GunCon. The cabinet has one credit counter as set here (coin chute
@@ -368,9 +368,9 @@ wire        p2_fire = gun2_active ? gun2_fire : pad2[4] | pad2[9] | pad2[11];
 wire        p2_bomb = gun2_active ? gun2_bomb : pad2[5] | pad2[8];
 wire        p2_coin = gun_pads & pad2[14], p2_start = gun_pads & pad2[15];
 
-// Line of Fire: Y (or Square of the pad) presses the MISSILE buttons of both players. The
+// Line of Fire: Y (Square on a PSX pad, C-up on an N64 one) presses the MISSILE buttons of both players. The
 // game leaves its GUN ADJUSTMENT screen only with the two pressed together.
-wire        both_missiles = gun_pads && (pad[7] || pad2[7] || gun_both);
+wire        both_missiles = gun_pads && (pad[7] || pad2[7]);
 wire [15:0] p2_btn = !gun_pads ? 16'd0 :
                      {10'd0, p2_bomb | both_missiles, p2_fire, pad2[0], pad2[1], pad2[2], pad2[3]};
 wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,((pad_in[14] || p2_coin) && diagnostics!=2),((pad_in[15] || p2_start) && diagnostics!=2),(pad_in[5] | both_missiles),pad_in[4],pad[0],pad[1],pad[2],pad[3]};
@@ -656,7 +656,7 @@ analogizer_layer #(
 
     .gun_game ( board_desc.gun_inputs ), .gun_active ( gun_active ), .gun_cal_btn ( pad[6] ),
     .gun_aim_x ( gun_aim_x ), .gun_aim_y ( gun_aim_y ),
-    .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_coin ( gun_coin ), .gun_start ( gun_start ), .gun_both ( gun_both ),
+    .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_start ( gun_start ),
     .gun_two ( gun2_active ), .gun_aim2_x ( gun2_aim_x ), .gun_aim2_y ( gun2_aim_y ),
     .gun_fire2 ( gun2_fire ), .gun_bomb2 ( gun2_bomb ),
     .gun_sync_low ( gun_sync_low ),
