@@ -1,6 +1,8 @@
 // Modified 2026-12-16 by Javier (RndMnkIII): the crosshair option also applies in lightgun mode (GunCon). See Analogizer.md.
 // Modified 2026-12-16 by Javier (RndMnkIII): the lightgun/cursor mode and the crosshair of player 2
 // are chosen apart from player 1's (gun_mode2, xhair2_en).
+// Modified 2026-12-16 by Javier (RndMnkIII): light screen to set up the guns (gun_screen) and trim of
+// their shots against the crosshair (shot_x, shot_y).
 //============================================================================
 //  Sega X Board — board top
 //  M1: both 68000s (fx68k) with ROM caches, every CPU-visible RAM, the
@@ -84,6 +86,8 @@ module xb_core (
     input       [3:0] speed1, speed2, // OSD cursor speed values (0..9 -> 50..100,10..40)
     input             xhair_en,       // draw crosshairs in gamepad mode
     input             xhair2_en,      // there is a player 2: draw its crosshair too
+    input             gun_screen,     // light screen to set up the guns, instead of the game's picture
+    input signed [7:0] shot_x, shot_y, // light guns: what the game reads, moved against the crosshair
     input signed [7:0] stick_x, stick_y,    // MiSTer analog axes, -128..127
     input       [7:0] throttle,             // 0..255
     input       [1:0] stick_mode,           // 0 analog, 1 d-pad, 2 both
@@ -516,10 +520,20 @@ wire [7:0] sel_y  = (am == 3'd1) ? fr_y  : ab_y;
 wire [7:0] sel_dy = (am == 3'd1) ? fr_dy : ab_dy;
 wire [7:0] ana_x = (use_dpad && dpad_active && !vst_en) ? sel_dx : (use_analog || x_vst) ? sel_x : 8'h80;
 wire [7:0] ana_y = (use_dpad && dpad_active && !vst_en) ? sel_dy : (use_analog || y_vst) ? sel_y : 8'h80;
-wire [7:0] adc_ch0 = (am == 3'd5) ? gun1_x : ana_x;
-wire [7:0] adc_ch3 = (am == 3'd5) ? gun2_y : 8'h80;
-wire [7:0] adc_ch1 = (am == 3'd5) ? gun1_y : (am == 3'd4) ? gp_gas   : (am == 3'd3) ? gas_f   : (am == 3'd2) ? (8'h38 + gas_v)   : (am == 3'd1) ? thr_fl : ana_y;
-wire [7:0] adc_ch2 = (am == 3'd5) ? gun2_x : (am == 3'd4) ? gp_brake : (am == 3'd3) ? brake_f : (am == 3'd2) ? (8'h28 + brake_v) : (am == 3'd1) ? ana_y : thr_fl;
+// light guns: the position the game reads, trimmed against the crosshair
+function automatic [7:0] trimmed(input [7:0] v, input signed [7:0] t);
+    reg signed [9:0] s;
+    begin
+        s = $signed({2'b00, v}) + 10'(t);
+        trimmed = s[9] ? 8'd0 : s[8] ? 8'd255 : s[7:0];
+    end
+endfunction
+wire [7:0] shot1_x = gun_mode  ? gun1_x : trimmed(gun1_x, shot_x), shot1_y = gun_mode  ? gun1_y : trimmed(gun1_y, shot_y);
+wire [7:0] shot2_x = gun_mode2 ? gun2_x : trimmed(gun2_x, shot_x), shot2_y = gun_mode2 ? gun2_y : trimmed(gun2_y, shot_y);
+wire [7:0] adc_ch0 = (am == 3'd5) ? shot1_x : ana_x;
+wire [7:0] adc_ch3 = (am == 3'd5) ? shot2_y : 8'h80;
+wire [7:0] adc_ch1 = (am == 3'd5) ? shot1_y : (am == 3'd4) ? gp_gas   : (am == 3'd3) ? gas_f   : (am == 3'd2) ? (8'h38 + gas_v)   : (am == 3'd1) ? thr_fl : ana_y;
+wire [7:0] adc_ch2 = (am == 3'd5) ? shot2_x : (am == 3'd4) ? gp_brake : (am == 3'd3) ? brake_f : (am == 3'd2) ? (8'h28 + brake_v) : (am == 3'd1) ? ana_y : thr_fl;
 wire snd_reset_n    = io0_out_c[0];
 wire mute_n         = io0_out_d[7];
 
@@ -830,9 +844,18 @@ function automatic cross_hit(input [8:0] hc, input [8:0] vc, input [9:0] cx, inp
 endfunction
 wire xh1 = xh_on && cross_hit(hcnt, vcnt, xh1_x, xh1_y);
 wire xh2 = xh_on && xhair2_en && cross_hit(hcnt, vcnt, xh2_x, xh2_y);
-assign r = (hb | vb | !display_enable) ? 8'd0 : (xh1 | xh2) ? 8'hFF : pal_r;
-assign g = (hb | vb | !display_enable) ? 8'd0 : (xh1 | xh2) ? 8'hFF : pal_g;
-assign b = (hb | vb | !display_enable) ? 8'd0 : xh1 ? 8'hFF : xh2 ? 8'h00 : pal_b;
+// Gun setup screen: light grey (a gun only reads lit pixels), a black frame at the edges of
+// the picture, a mark at the centre, and the crosshairs in red (P1) and blue (P2).
+wire        gs = gun_screen && board_desc.gun_inputs;
+wire        gs_mark = hcnt == 9'd0 || hcnt == 9'd319 || vcnt == 9'd0 || vcnt == 9'd223 ||
+                      (hcnt == 9'd160 && vcnt >= 9'd104 && vcnt <= 9'd120) ||
+                      (vcnt == 9'd112 && hcnt >= 9'd152 && hcnt <= 9'd168);
+wire        gs1 = cross_hit(hcnt, vcnt, xh1_x, xh1_y);
+wire        gs2 = xhair2_en && cross_hit(hcnt, vcnt, xh2_x, xh2_y);
+wire [23:0] gs_rgb = gs1 ? 24'hFF0000 : gs2 ? 24'h0000FF : gs_mark ? 24'h000000 : 24'hD0D0D0;
+assign r = (hb | vb) ? 8'd0 : gs ? gs_rgb[23:16] : !display_enable ? 8'd0 : (xh1 | xh2) ? 8'hFF : pal_r;
+assign g = (hb | vb) ? 8'd0 : gs ? gs_rgb[15:8]  : !display_enable ? 8'd0 : (xh1 | xh2) ? 8'hFF : pal_g;
+assign b = (hb | vb) ? 8'd0 : gs ? gs_rgb[7:0]   : !display_enable ? 8'd0 : xh1 ? 8'hFF : xh2 ? 8'h00 : pal_b;
 
 // ---------------------------------------------------------------- sound
 xb_soundsys sound (

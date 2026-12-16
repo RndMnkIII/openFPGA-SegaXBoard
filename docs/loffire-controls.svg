@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1560" viewBox="0 0 1200 1560" font-family="DejaVu Sans, Arial, sans-serif">
-<rect width="1200" height="1560" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800" viewBox="0 0 1200 1800" font-family="DejaVu Sans, Arial, sans-serif">
+<rect width="1200" height="1800" fill="#ffffff"/>
 <text x="600.0" y="58" font-size="40" fill="#1f2933" text-anchor="middle" font-weight="bold">Line of Fire: buttons with light guns</text>
 <text x="40" y="130" font-size="34" fill="#1f2933" text-anchor="start" font-weight="bold">On the gun</text>
 <text x="300" y="130" font-size="28" fill="#6b7280" text-anchor="start" font-weight="normal">(the same for both players)</text>
@@ -25,18 +25,20 @@
 <polyline points="428,308 370,225 300,225" fill="none" stroke="#b45309" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="428" cy="308" r="6" fill="#b45309"/>
 <text x="40" y="235" font-size="30" fill="#b45309" text-anchor="start" font-weight="bold">B, right side</text>
-<text x="40" y="269" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Start *</text>
+<text x="40" y="269" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Insert coin</text>
 <text x="40" y="303" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">same spot, far side</text>
 </g>
 <line x1="40" y1="640" x2="1160" y2="640" stroke="#d1d5db" stroke-width="3"/>
 <text x="40" y="700" font-size="34" fill="#1f2933" text-anchor="start" font-weight="bold">On the Pocket</text>
-<text x="360" y="700" font-size="28" fill="#6b7280" text-anchor="start" font-weight="normal">you only need these four</text>
+<text x="360" y="700" font-size="28" fill="#6b7280" text-anchor="start" font-weight="normal">the gun does the rest</text>
 <g stroke="#1f2933" stroke-width="5" fill="#e5e7eb">
-<rect x="410" y="764" width="90" height="36" rx="10"/>
-<rect x="700" y="764" width="90" height="36" rx="10"/>
+<rect x="410" y="750" width="90" height="50" rx="10"/>
+<rect x="700" y="750" width="90" height="50" rx="10"/>
 <rect x="390" y="790" width="420" height="560" rx="28"/>
 <rect x="430" y="826" width="340" height="270" rx="8" fill="#374151"/>
 </g>
+<text x="455" y="778" font-size="26" fill="#1f2933" text-anchor="middle" font-weight="bold">L</text>
+<text x="745" y="778" font-size="26" fill="#1f2933" text-anchor="middle" font-weight="bold">R</text>
 <path d="M473 1128 h44 v40 h40 v44 h-40 v40 h-44 v-40 h-40 v-44 h40 z" fill="#c3c8d0"/>
 <circle cx="702" cy="1138" r="27" fill="#1f2933"/>
 <text x="702" y="1147" font-size="24" fill="#ffffff" text-anchor="middle" font-weight="bold">X</text>
@@ -71,4 +73,12 @@
 <text x="865" y="1462" font-size="26" fill="#1f2933" text-anchor="start" font-weight="normal">Start *</text>
 <text x="40" y="1508" font-size="23" fill="#6b7280" text-anchor="start" font-weight="normal">* The cabinet has no Start button: in this game the line is a service input.</text>
 <text x="40" y="1544" font-size="23" fill="#6b7280" text-anchor="start" font-weight="normal">** It is how the game’s GUN ADJUSTMENT screen is left.</text>
+<line x1="40" y1="1575" x2="1160" y2="1575" stroke="#d1d5db" stroke-width="3"/>
+<text x="40" y="1622" font-size="30" fill="#1f2933" text-anchor="start" font-weight="bold">Setting up the aim (keep the first button held)</text>
+<text x="40" y="1668" font-size="27" fill="#1d4ed8" text-anchor="start" font-weight="bold">X + Y</text>
+<text x="280" y="1668" font-size="27" fill="#1f2933" text-anchor="start" font-weight="normal">light screen with the crosshairs, on / off</text>
+<text x="40" y="1712" font-size="27" fill="#1d4ed8" text-anchor="start" font-weight="bold">X + D-pad</text>
+<text x="280" y="1712" font-size="27" fill="#1f2933" text-anchor="start" font-weight="normal">stretch that side (add L: shrink it)</text>
+<text x="40" y="1756" font-size="27" fill="#1d4ed8" text-anchor="start" font-weight="bold">R + D-pad</text>
+<text x="280" y="1756" font-size="27" fill="#1f2933" text-anchor="start" font-weight="normal">move where the shots land</text>
 </svg>

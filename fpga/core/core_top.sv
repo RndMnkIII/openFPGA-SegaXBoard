@@ -346,7 +346,7 @@ wire [7:0] at_y=axis(joy_b[31:24],invert_t);
 // GunCon (SNAC PSX, port 1 = player 1, port 2 = player 2): while one is in use, aim, fire and
 // bomb are only the gun's. Coin, start, service and test come from the Pocket's Select/Start
 // (with the gun's B button added to Start), and Pocket X calibrates.
-wire gun_active, gun_fire, gun_bomb, gun_start;
+wire gun_active, gun_fire, gun_bomb, gun_coin;
 wire gun2_active, gun2_fire, gun2_bomb;
 wire [7:0] gun_aim_x, gun_aim_y, gun2_aim_x, gun2_aim_y;
 
@@ -356,7 +356,7 @@ wire        gun_pads = board_desc.gun_inputs;
 wire        pad_fire = pad[4] | (gun_pads & (pad[9] | pad[11]));
 wire        pad_bomb = pad[5] | (gun_pads & pad[8]);
 wire [15:0] pad_in = !gun_active ? {pad[15:6], pad_bomb, pad_fire, pad[3:0]} :
-                     {pad[15] | gun_start, pad[14:6], gun_bomb, gun_fire, pad[3:0]};
+                     {pad[15], pad[14] | gun_coin, pad[13:6], gun_bomb, gun_fire, pad[3:0]};
 
 // Player 2, only in Line of Fire: a second SNAC pad (assignment P1/P2), a second Pocket
 // controller or a second GunCon. The cabinet has one credit counter as set here (coin chute
@@ -368,9 +368,33 @@ wire        p2_fire = gun2_active ? gun2_fire : pad2[4] | pad2[9] | pad2[11];
 wire        p2_bomb = gun2_active ? gun2_bomb : pad2[5] | pad2[8];
 wire        p2_coin = gun_pads & pad2[14], p2_start = gun_pads & pad2[15];
 
+// R + D-pad moves where the shots of the light guns land with respect to the crosshair, for
+// what the game's own gun adjustment leaves off. Kept until the core is left.
+reg signed [7:0] shot_x=0, shot_y=0;
+reg [3:0]   dpad_q=0;
+wire [3:0]  dpad_press = pad[3:0] & ~dpad_q;
+always @(posedge clk_sys) begin
+    dpad_q <= pad[3:0];
+    if (gun_active && pad[9] && !pad[6]) begin
+        if (dpad_press[0] && shot_y > -8'sd64) shot_y <= shot_y - 8'sd2;
+        if (dpad_press[1] && shot_y <  8'sd64) shot_y <= shot_y + 8'sd2;
+        if (dpad_press[2] && shot_x > -8'sd64) shot_x <= shot_x - 8'sd2;
+        if (dpad_press[3] && shot_x <  8'sd64) shot_x <= shot_x + 8'sd2;
+    end
+end
+
 // Line of Fire: Y (Square on a PSX pad, C-up on an N64 one) presses the MISSILE buttons of both players. The
 // game leaves its GUN ADJUSTMENT screen only with the two pressed together.
-wire        both_missiles = gun_pads && (pad[7] || pad2[7]);
+wire        both_missiles = gun_pads && ((pad[7] && !pad[6]) || pad2[7]);
+
+// X + Y shows or hides a light screen with the crosshairs, to set up the guns without the
+// game's dark scenes. The game goes on behind it.
+reg         gun_screen=1'b0, xy_q=1'b0;
+wire        xy = gun_pads && pad[6] && pad[7];
+always @(posedge clk_sys) begin
+    xy_q <= xy;
+    if (xy && !xy_q) gun_screen <= ~gun_screen;
+end
 wire [15:0] p2_btn = !gun_pads ? 16'd0 :
                      {10'd0, p2_bomb | both_missiles, p2_fire, pad2[0], pad2[1], pad2[2], pad2[3]};
 wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,((pad_in[14] || p2_coin) && diagnostics!=2),((pad_in[15] || p2_start) && diagnostics!=2),(pad_in[5] | both_missiles),pad_in[4],pad[0],pad[1],pad[2],pad[3]};
@@ -540,13 +564,15 @@ wire [7:0] ax2 = analog2_on ? rest(joy2_b[7:0]  ^ 8'h80) : 8'd0;
 wire [7:0] ay2 = analog2_on ? rest(joy2_b[15:8] ^ 8'h80) : 8'd0;
 reg signed [7:0] core_stick_x=0, core_stick_y=0, core_stick2_x=0, core_stick2_y=0;
 reg p2_seen=0;   // player 2 has touched a control: show its crosshair
+reg gun_on_q=0;  // with a light gun in use only a button of a second controller counts
 always @(posedge clk_sys) begin
  core_stick_x  <= gun_active  ? $signed(gun_aim_x  ^ 8'h80) : $signed(gun_pads ? rest(ax) : ax);
  core_stick_y  <= gun_active  ? $signed(gun_aim_y  ^ 8'h80) : $signed(gun_pads ? rest(ay) : ay);
  core_stick2_x <= gun2_active ? $signed(gun2_aim_x ^ 8'h80) : $signed(ax2);
  core_stick2_y <= gun2_active ? $signed(gun2_aim_y ^ 8'h80) : $signed(ay2);
- if (reset) p2_seen<=0;
- else if (gun_pads && (p2_fire || p2_bomb || pad2[3:0]!=0 || ax2!=0 || ay2!=0)) p2_seen<=1;
+ gun_on_q <= gun_active;
+ if (reset || (gun_active && !gun_on_q)) p2_seen<=0;
+ else if (gun_pads && (p2_fire || p2_bomb || (!gun_active && (pad2[3:0]!=0 || ax2!=0 || ay2!=0)))) p2_seen<=1;
 end
 wire signed [7:0] aimx=pad[2] ? -8'sd100 : pad[3] ? 8'sd100 : 8'd0;
 wire signed [7:0] aimy=pad[0] ? -8'sd100 : pad[1] ? 8'sd100 : 8'd0;
@@ -575,7 +601,7 @@ xb_core core (
     .p6_req(p6_req), .p6_addr(p6_addr), .p6_dout(p6_dout), .p6_ack(p6_ack),
     .p7_req(p7_req), .p7_addr(p7_addr), .p7_dout(p7_dout), .p7_ack(p7_ack),
     .p1_buttons(p1_btn), .p2_buttons(p2_btn),.aim1_x(aimx),.aim1_y(aimy),.aim2_x('0),.aim2_y('0),
-    .stick2_x(core_stick2_x),.stick2_y(core_stick2_y),.gun_mode(!gun_active),.gun_mode2(!gun2_active),.speed1(cursor_speed),.speed2(cursor_speed),.xhair_en(cross_on),.xhair2_en(gun2_active || p2_seen),
+    .stick2_x(core_stick2_x),.stick2_y(core_stick2_y),.gun_mode(!gun_active),.gun_mode2(!gun2_active),.speed1(cursor_speed),.speed2(cursor_speed),.xhair_en(cross_on),.xhair2_en(gun2_active || p2_seen),.gun_screen(gun_screen),.shot_x(shot_x),.shot_y(shot_y),
     .stick_x(core_stick_x),.stick_y(core_stick_y),.throttle(at_y ^ 8'h80),.stick_mode(mode),
     .ana_curve(curve),.ana_range(span),.dpad_ramp(ramp_on),.stick_recenter(center_on),.ana_cal(calibrate),
     .dsw_a(freeplay ? 8'h00 : 8'hff),.dsw_b(dip_sync),.service(diagnostics==2 && pad_in[14]),.test(diagnostics==1 || (diagnostics==2 && pad_in[15])),.coin1(p1_btn[7]),.coin2('0),
@@ -654,9 +680,9 @@ analogizer_layer #(
     .hs ( ana_hs ), .vs ( ana_vs ), .hblank ( ana_hb ), .vblank ( ana_vb ),
     .pocket_blank_screen ( ana_pocket_blank ),
 
-    .gun_game ( board_desc.gun_inputs ), .gun_active ( gun_active ), .gun_cal_btn ( pad[6] ),
+    .gun_game ( board_desc.gun_inputs ), .gun_active ( gun_active ), .gun_cal_btn ( pad[6] ), .gun_adj_btn ( {pad[8], pad[3:0]} ),
     .gun_aim_x ( gun_aim_x ), .gun_aim_y ( gun_aim_y ),
-    .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_start ( gun_start ),
+    .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_coin ( gun_coin ),
     .gun_two ( gun2_active ), .gun_aim2_x ( gun2_aim_x ), .gun_aim2_y ( gun2_aim_y ),
     .gun_fire2 ( gun2_fire ), .gun_bomb2 ( gun2_bomb ),
     .gun_sync_low ( gun_sync_low ),

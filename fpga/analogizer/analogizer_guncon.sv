@@ -14,11 +14,14 @@
 //        aim_y = (Y - Y_ORG) * 8/7      Y counts lines from the vsync edge
 //    The factors are for 320x224 at 6.25 MHz. Without light the last position is kept.
 //  * Gun, as the two buttons of each cabinet gun: trigger = vulcan (fire), A = missile /
-//    grenade launcher (bomb). B = Start, the same line as the Pocket's Start.
+//    grenade launcher (bomb). B = insert coin, the same line as the Pocket's Select.
 //  * No PlayStation pad is needed (nor read) in gun mode: coin, start and both MISSILE
 //    buttons come from the Pocket (core_top.sv: Select, Start, Y).
 //  * Calibration: hold the Pocket's X ('cal_btn') and shoot the centre of the screen.
 //    That trigger pull is not fired in game. Each gun keeps its own offsets.
+//  * Range: with X held, the D-pad stretches that side of the screen (1/64 of the distance
+//    to the centre per press); with L held too it shrinks it. For both guns; the centre
+//    set by the calibration shot does not move. Kept until the core is left.
 //  * Two players: a GunCon in port 2 is detected by itself. The guns are then read on
 //    alternate frames and both measure from the same sync line.
 `default_nettype none
@@ -50,6 +53,7 @@ module analogizer_guncon #(
     input  wire [15:0] x2,
     input  wire [15:0] y2,
     input  wire        cal_btn,          // calibrate button of the console (active high)
+    input  wire [4:0]  adj_btn,          // {L, right, left, down, up} of the console (active high)
 
     // raster sent to the CRT (active high)
     input  wire        hs,
@@ -68,7 +72,7 @@ module analogizer_guncon #(
     output wire        fire2,
     output wire        bomb2,
     // shared control
-    output wire        start,
+    output wire        coin,
     output reg         sync_low          // 1: pull the gun sync line low
 );
 
@@ -93,22 +97,47 @@ module analogizer_guncon #(
         if (ena && vb_rise) poll_tgl <= ~poll_tgl;
     end
 
+    // ------------------------------------------------- range of each side of the screen
+    reg signed [6:0] gain_l = 7'sd0, gain_r = 7'sd0, gain_u = 7'sd0, gain_d = 7'sd0;
+    reg [4:0] adj_1 = 5'd0, adj_2 = 5'd0;
+    reg [3:0] adj_q = 4'd0;
+    wire [3:0] press = adj_2[3:0] & ~adj_q;
+
+    // one press: one step, within -16..+32
+    function automatic signed [6:0] step(input signed [6:0] v, input shrink);
+        step = shrink ? (v > -7'sd16 ? v - 7'sd1 : v) : (v < 7'sd32 ? v + 7'sd1 : v);
+    endfunction
+
+    always @(posedge clk) begin
+        adj_1 <= adj_btn;
+        adj_2 <= adj_1;
+        adj_q <= adj_2[3:0];
+        if (ena && cal_btn) begin
+            if (press[0]) gain_u <= step(gain_u, adj_2[4]);
+            if (press[1]) gain_d <= step(gain_d, adj_2[4]);
+            if (press[2]) gain_l <= step(gain_l, adj_2[4]);
+            if (press[3]) gain_r <= step(gain_r, adj_2[4]);
+        end
+    end
+
     // ------------------------------------------------- the two guns
     wire        clr = rst || !allow || !ena;
-    wire        fire_1, bomb_1, start_1, fire_2, bomb_2, start_2;
+    wire        fire_1, bomb_1, coin_1, fire_2, bomb_2, coin_2;
 
     analogizer_gun #(.X_ORG(X_ORG), .Y_ORG(Y_ORG)) gun1 (
         .clk(clk), .clr(clr), .upd(ena && done && upd1), .ok(ok), .buttons(buttons), .x(x), .y(y), .cal(cal_btn),
-        .aim_x(aim_x), .aim_y(aim_y), .fire(fire_1), .bomb(bomb_1), .start(start_1));
+        .gain_l(gain_l), .gain_r(gain_r), .gain_u(gain_u), .gain_d(gain_d),
+        .aim_x(aim_x), .aim_y(aim_y), .fire(fire_1), .bomb(bomb_1), .coin(coin_1));
     analogizer_gun #(.X_ORG(X_ORG), .Y_ORG(Y_ORG)) gun2 (
         .clk(clk), .clr(clr), .upd(ena && done && upd2 && ok2), .ok(ok2), .buttons(buttons2), .x(x2), .y(y2), .cal(cal_btn),
-        .aim_x(aim2_x), .aim_y(aim2_y), .fire(fire_2), .bomb(bomb_2), .start(start_2));
+        .gain_l(gain_l), .gain_r(gain_r), .gain_u(gain_u), .gain_d(gain_d),
+        .aim_x(aim2_x), .aim_y(aim2_y), .fire(fire_2), .bomb(bomb_2), .coin(coin_2));
 
     assign fire  = fire_1;
     assign bomb  = bomb_1;
     assign fire2 = fire_2 & two;
     assign bomb2 = bomb_2 & two;
-    assign start = start_1 | (start_2 & two);
+    assign coin  = coin_1 | (coin_2 & two);
 
     reg [6:0] lost = 7'd0;
     reg [6:0] hold = 7'd0;                // frames after giving the port back
@@ -161,11 +190,15 @@ module analogizer_gun #(
     input  wire [15:0] x,
     input  wire [15:0] y,
     input  wire        cal,              // a calibrate button is held
+    input  wire signed [6:0] gain_l,     // range of each side, 64ths more than nominal
+    input  wire signed [6:0] gain_r,
+    input  wire signed [6:0] gain_u,
+    input  wire signed [6:0] gain_d,
     output reg  [7:0]  aim_x,
     output reg  [7:0]  aim_y,
     output reg         fire,
     output reg         bomb,
-    output reg         start
+    output reg         coin
 );
     // ------------------------------------------------- screen position of the last shot
     wire signed [11:0] dx = $signed({2'b00, x[9:0]}) - 12'(X_ORG);
@@ -177,9 +210,21 @@ module analogizer_gun #(
     // calibration: offsets that bring a shot at the screen centre to (128,128)
     reg signed [11:0] cal_x = 12'sd0, cal_y = 12'sd0;
 
-    function automatic [7:0] clamp8(input signed [11:0] v);
-        clamp8 = v[11] ? 8'd0 : (|v[10:8]) ? 8'd255 : v[7:0];
+    function automatic [7:0] clamp8(input signed [13:0] v);
+        clamp8 = v[13] ? 8'd0 : (|v[12:8]) ? 8'd255 : v[7:0];
     endfunction
+
+    // distance from the screen centre of the last lit reading, then stretched per side
+    reg signed [11:0] off_x = 12'sd0, off_y = 12'sd0;
+    wire signed [7:0]  mul_x = 8'sd64 + 8'(off_x[11] ? gain_l : gain_r);
+    wire signed [7:0]  mul_y = 8'sd64 + 8'(off_y[11] ? gain_u : gain_d);
+    reg signed [19:0] prod_x = 20'sd0, prod_y = 20'sd0;
+    always @(posedge clk) begin
+        prod_x <= off_x * mul_x;
+        prod_y <= off_y * mul_y;
+        aim_x  <= clamp8(14'sd128 + 14'(prod_x >>> 6));
+        aim_y  <= clamp8(14'sd128 + 14'(prod_y >>> 6));
+    end
 
     // X = 1 is the gun's "no light" / "unexpected light" answer
     wire seen = ok && (x[15:1] != 15'd0);
@@ -194,13 +239,13 @@ module analogizer_gun #(
     reg [2:0] cal_wait = 3'd0;
 
     initial begin
-        aim_x = 8'd128; aim_y = 8'd128; fire = 1'b0; bomb = 1'b0; start = 1'b0;
+        aim_x = 8'd128; aim_y = 8'd128; fire = 1'b0; bomb = 1'b0; coin = 1'b0;
     end
 
     always @(posedge clk) begin
         if (clr) begin
             trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
-            fire <= 1'b0; bomb <= 1'b0; start <= 1'b0;
+            fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0;
         end else if (upd) begin
             trig_q <= trig;
             // buttons
@@ -208,7 +253,7 @@ module analogizer_gun #(
             else if (cal_pull) cal_shot <= 1'b1;
             fire  <= trig && !cal && !cal_shot;
             bomb  <= side_a;
-            start <= side_b;
+            coin  <= side_b;
             if (cal_pull) begin cal_pend <= 1'b1; cal_wait <= 3'd4; end
             else if (cal_pend) begin
                 cal_wait <= cal_wait - 3'd1;
@@ -220,11 +265,11 @@ module analogizer_gun #(
                     cal_pend <= 1'b0;
                     cal_x <= 12'sd128 - raw_x;
                     cal_y <= 12'sd128 - raw_y;
-                    aim_x <= 8'd128;
-                    aim_y <= 8'd128;
+                    off_x <= 12'sd0;
+                    off_y <= 12'sd0;
                 end else begin
-                    aim_x <= clamp8(raw_x + cal_x);
-                    aim_y <= clamp8(raw_y + cal_y);
+                    off_x <= raw_x + cal_x - 12'sd128;
+                    off_y <= raw_y + cal_y - 12'sd128;
                 end
             end
         end

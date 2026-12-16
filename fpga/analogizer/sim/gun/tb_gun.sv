@@ -33,8 +33,9 @@ module tb_gun;
     wire [15:0] gbtn, gx, gy, p1, p2;
     wire [31:0] p1j;
     reg         cal_btn = 0;
+    reg  [4:0]  adj_btn = 0;            // {L, right, left, down, up}
     wire [7:0]  aim_x, aim_y;
-    wire        fire, bomb, start;
+    wire        fire, bomb, coin;
 
     wire        upd1, upd2, ok2, two, fire2, bomb2;
     wire [15:0] gbtn2, gx2, gy2;
@@ -45,9 +46,9 @@ module tb_gun;
         .ena(ena), .poll_tgl(poll_tgl), .done_tgl(done_tgl), .upd1(upd1), .ok(ok), .buttons(gbtn), .x(gx), .y(gy),
         .upd2(upd2), .ok2(ok2), .buttons2(gbtn2), .x2(gx2), .y2(gy2),
         .two(two), .aim2_x(aim2_x), .aim2_y(aim2_y), .fire2(fire2), .bomb2(bomb2),
-        .cal_btn(cal_btn),
+        .cal_btn(cal_btn), .adj_btn(adj_btn),
         .hs(a_hs), .vs(a_vs), .vblank(a_vb),
-        .aim_x(aim_x), .aim_y(aim_y), .fire(fire), .bomb(bomb), .start(start),
+        .aim_x(aim_x), .aim_y(aim_y), .fire(fire), .bomb(bomb), .coin(coin),
         .sync_low(sync_low)
     );
 
@@ -165,6 +166,39 @@ module tb_gun;
     endtask
 
     int hx, hy, n0, n1;
+    // range: n presses of a direction with X held (and L to shrink)
+    task automatic press(input int bit_n, input int n, input bit shrink);
+        adj_btn[4] = shrink;
+        repeat (n) begin adj_btn[bit_n] = 1; frames(1); adj_btn[bit_n] = 0; frames(1); end
+        adj_btn = 0;
+    endtask
+    function automatic int stretched(input int v, input int steps);
+        int d; d = v - 128;
+        v = 128 + ((d * (64 + steps)) >>> 6);
+        return v < 0 ? 0 : v > 255 ? 255 : v;
+    endfunction
+    task automatic range_test();
+        int rx, ry, lx, ly, x0;
+        tx = 280; ty = 190; frames(4); rx = aim_x; ry = aim_y;
+        tx = 40;  ty = 30;  frames(4); lx = aim_x; ly = aim_y;
+        press(3, 4, 0); tx = 280; ty = 190; frames(4);
+        check(aim_x == rx && aim_y == ry, "D-pad without X changes nothing");
+        cal_btn = 1; press(3, 8, 0); frames(2);
+        check(near_(int'(aim_x), stretched(rx, 8), 1) && aim_y == ry, $sformatf("X + right stretches the right side (%0d -> %0d)", rx, aim_x));
+        tx = 40; ty = 30; frames(4);
+        check(near_(int'(aim_x), lx, 1) && near_(int'(aim_y), ly, 1), "the left side and the top stay");
+        press(2, 4, 0); press(0, 4, 0); press(1, 6, 0); frames(2);
+        check(near_(int'(aim_x), stretched(lx, 4), 1) && near_(int'(aim_y), stretched(ly, 4), 1), "X + left and X + up stretch those sides");
+        tx = 280; ty = 190; frames(4);
+        check(near_(int'(aim_y), stretched(ry, 6), 1), "X + down stretches the bottom");
+        x0 = aim_x;
+        press(3, 8, 1); press(2, 4, 1); press(0, 4, 1); press(1, 6, 1); frames(2);
+        check(near_(int'(aim_x), rx, 1) && near_(int'(aim_y), ry, 1) && x0 > rx, "with L held the D-pad shrinks: back to nominal");
+        press(3, 60, 0); frames(2); check(near_(int'(aim_x), stretched(rx, 32), 1), "right side stops at +32 steps");
+        press(3, 32, 1);
+        cal_btn = 0; frames(2);
+    endtask
+
     initial begin
         joy.plugged = 0;
         repeat (100) @(posedge clk); rst = 0;
@@ -188,26 +222,27 @@ module tb_gun;
         gun.aiming = 1; frames(3);
 
         // gun buttons
-        gun.trigger = 1; frames(3); check(fire && !bomb && !start, "trigger = fire");
-        gun.trigger = 0; gun.btn_a = 1; frames(3); check(bomb && !fire && !start, "A = missile");
+        gun.trigger = 1; frames(3); check(fire && !bomb && !coin, "trigger = fire");
+        gun.trigger = 0; gun.btn_a = 1; frames(3); check(bomb && !fire && !coin, "A = missile");
         gun.trigger = 1; frames(3); check(bomb && fire, "trigger and A together: vulcan and missile");
-        gun.trigger = 0; gun.btn_a = 0; gun.btn_b = 1; frames(3); check(start && !fire && !bomb, "B = start");
-        gun.btn_b = 0; frames(3); check(!start && !bomb && !fire, "released");
+        gun.trigger = 0; gun.btn_a = 0; gun.btn_b = 1; frames(3); check(coin && !fire && !bomb, "B = coin");
+        gun.btn_b = 0; frames(3); check(!coin && !bomb && !fire, "released");
 
         // gun A is the missile button: holding it does not calibrate
         gun.btn_a = 1; frames(2); gun.trigger = 1; frames(3);
         check(fire && bomb && !(aim_x == 8'd128 && aim_y == 8'd128), "gun A + trigger fires, no calibration");
         gun.btn_a = 0; gun.trigger = 0; frames(3);
         calibrate("console button");
+        range_test();
 
         // a pad left in port 2 is ignored
         joy.dev_id = 8'h41; joy.plugged = 1; joy.extra = SELECT | START | SQUARE | CROSS | CIRCLE | TRIANGLE;
         frames(6);
         check(ena && ok && !two && !ok2, "digital pad on port 2: not a gun");
-        check(!start && !fire && !bomb && !fire2 && !bomb2, "digital pad on port 2: ignored");
+        check(!coin && !fire && !bomb && !fire2 && !bomb2, "digital pad on port 2: ignored");
         point(200, 100, "with a digital pad on port 2");
         joy.dev_id = 8'h73; frames(6);
-        check(ena && ok && !two && !start, "analog pad on port 2: ignored");
+        check(ena && ok && !two && !coin, "analog pad on port 2: ignored");
         point(120, 80, "with an analog pad on port 2");
 
         // gun unplugged: the pins go back to the pad reader, and the port 2 pad is a pad
@@ -243,9 +278,9 @@ module tb_gun;
         gun.trigger = 1; frames(5); check(fire && !fire2, "gun 1 trigger fires player 1 only");
         gun.trigger = 0; joy.trigger = 1; frames(5); check(fire2 && !fire, "gun 2 trigger fires player 2 only");
         joy.trigger = 0; joy.btn_a = 1; frames(5); check(bomb2 && !bomb && !fire2, "gun 2 A = player 2 missile");
-        joy.btn_a = 0; joy.btn_b = 1; frames(5); check(start && !bomb2 && !fire2, "gun 2 B = start");
-        joy.btn_b = 0; gun.btn_a = 1; frames(5); check(bomb && !bomb2 && !start, "gun 1 A = player 1 missile");
-        gun.btn_a = 0; frames(5); check(!fire && !fire2 && !bomb && !bomb2 && !start, "both released");
+        joy.btn_a = 0; joy.btn_b = 1; frames(5); check(coin && !bomb2 && !fire2, "gun 2 B = coin");
+        joy.btn_b = 0; gun.btn_a = 1; frames(5); check(bomb && !bomb2 && !coin, "gun 1 A = player 1 missile");
+        gun.btn_a = 0; frames(5); check(!fire && !fire2 && !bomb && !bomb2 && !coin, "both released");
         // each gun keeps its own calibration
         joy.opt_x = 30; joy.opt_y = 7; tx = 40; ty = 30; tx2 = 160; ty2 = 112; frames(5);
         check(!near_(int'(aim2_x), 128, 8), "gun 2 offset visible before calibrating");
@@ -273,7 +308,7 @@ module tb_gun;
 
         // not a gun game / not PSX: everything off
         allow = 0; joy.dev_id = 8'h41; joy.plugged = 1; frames(3);
-        check(!ena && !sync_low && !fire && !start, "not allowed: off, sync line released");
+        check(!ena && !sync_low && !fire && !coin, "not allowed: off, sync line released");
 
         check(glitches == 0, $sformatf("sync line glitches: %0d", glitches));
         check(gun.errors == 0 && gun.polls > 50, $sformatf("gun model errors %0d, polls %0d", gun.errors, gun.polls));

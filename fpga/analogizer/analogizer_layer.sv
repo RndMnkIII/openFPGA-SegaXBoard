@@ -107,12 +107,13 @@ module analogizer_layer #(
     // ---------------------------------------------------- GunCon (clk_vid)
     input  wire        gun_game,              // the loaded game uses guns (quasi-static)
     input  wire        gun_cal_btn,           // calibrate button of the console
+    input  wire [4:0]  gun_adj_btn,           // {L, right, left, down, up} of the console
     output wire        gun_active,            // a GunCon is in use
     output wire [7:0]  gun_aim_x,             // 0..255, left to right
     output wire [7:0]  gun_aim_y,             // 0..255, top to bottom
     output wire        gun_fire,
     output wire        gun_bomb,
-    output wire        gun_start,
+    output wire        gun_coin,
     output wire        gun_two,               // a second GunCon is in use (player 2)
     output wire [7:0]  gun_aim2_x,
     output wire [7:0]  gun_aim2_y,
@@ -208,10 +209,10 @@ analogizer_guncon #(.X_ORG(GUN_X_ORG), .Y_ORG(GUN_Y_ORG)) guncon (
     .ena(gun_active), .poll_tgl(gun_poll_tgl),
     .done_tgl(gun_done_tgl), .upd1(gun_upd1), .ok(gun_ok), .buttons(gun_btn), .x(gun_x), .y(gun_y),
     .upd2(gun_upd2), .ok2(gun_ok2), .buttons2(gun_btn2), .x2(gun_x2), .y2(gun_y2),
-    .cal_btn(gun_cal_btn),
+    .cal_btn(gun_cal_btn), .adj_btn(gun_adj_btn),
     .hs(hs), .vs(vs), .vblank(vblank),
     .aim_x(gun_aim_x), .aim_y(gun_aim_y),
-    .fire(gun_fire), .bomb(gun_bomb), .start(gun_start),
+    .fire(gun_fire), .bomb(gun_bomb), .coin(gun_coin),
     .two(gun_two), .aim2_x(gun_aim2_x), .aim2_y(gun_aim2_y), .fire2(gun_fire2), .bomb2(gun_bomb2),
     .sync_low(gun_sync_low)
 );

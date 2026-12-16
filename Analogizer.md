@@ -96,7 +96,24 @@ to set in the menus: the core notices the guns by itself.
 1. Connect the guns as in the drawing. With two guns, both video plugs need the sync signal.
 2. Start Line of Fire. The core switches to gun mode when the gun in port 1 answers.
 3. Calibrate each gun: hold **X** on the Pocket, aim at the centre of the screen and pull the trigger.
-4. Press **Select** on the Pocket to insert a coin.
+4. Press **B** on the gun (or **Select** on the Pocket) to insert a coin.
+
+### Setting up the aim
+
+The white crosshair (yellow for player 2) is what the core gives the game. Work in this order:
+
+1. **Light screen:** **X + Y** swaps the game's picture for a light one with a frame, a centre mark and the
+   crosshairs (red: player 1, blue: player 2), so the gun always sees light. **X + Y** again goes back. The game goes on
+   behind it.
+2. **Centre:** hold **X**, aim at the centre mark and pull the trigger.
+3. **Edges:** if the crosshair falls short of where you aim on one side, hold **X** and press the **D-pad** towards
+   that side, once per step. With **L** held as well the side shrinks. The centre does not move.
+4. **The game's own adjustment:** its GUN ADJUSTMENT screen records an upper left and a lower right position. A gun
+   only reads a lit corner, so do it once with a PlayStation pad in port 1 instead of the gun (Stick Input
+   **D-Pad**): in test mode open GUN ADJUSTMENT, press **○**, push the crosshair fully to the upper left and press
+   **○**, then fully to the lower right and press **○**, and leave with **□**. Plug the gun back in.
+5. **What is left:** if the shots still land away from the crosshair, hold **R** and press the **D-pad** the way the
+   shots have to move.
 
 ### Buttons
 
@@ -107,18 +124,22 @@ to set in the menus: the core notices the guns by itself.
 | Aim | Point at the screen | – |
 | Vulcan | Trigger | – |
 | Missile | A (left side) | – |
-| Start (a service input) | B (right side) | Start |
-| Insert coin | – | Select |
-| Calibrate | Trigger, while X is held | X |
+| Insert coin | B (right side) | Select |
+| Start (a service input) | – | Start |
+| Calibrate the centre | Trigger, while X is held | X |
+| Stretch / shrink one side | – | X + D-pad / X + L + D-pad |
+| Move the shots | – | R + D-pad |
+| Light screen on / off | – | X + Y |
 | Both players' MISSILE buttons | – | Y |
 
-In **Service Mode = Navigate**, Select sends Service and Start (or a gun's B) sends Test.
+In **Service Mode = Navigate**, Select (or a gun's B) sends Service and Start sends Test.
 
 ### Good to know
 
-- The calibration shot is not fired in the game. Each gun keeps its own centre until you quit the core. With **Line
-  of Fire Crosshair** on, a cross shows where the core reads each gun (white: player 1, yellow: player 2). The
-  game's own GUN ADJUSTMENT screen, in test mode, is saved in backup memory.
+- The calibration shot is not fired in the game. Centre, edges and shot offset are kept until you quit the core (each
+  gun has its own centre; edges and offset are shared). The crosshair needs **Line of Fire Crosshair** on. The game's
+  own GUN ADJUSTMENT is saved in backup memory.
+- With one gun the yellow crosshair only appears once a second controller on the Dock presses a button.
 - In dark scenes the gun sees no light and the last position is kept. More CRT brightness helps.
 - While a gun is in use no SNAC pad is read. With one gun, player 2 can use a controller on the Dock.
 - A gun in port 2 alone is not used: player 1's gun goes in port 1.

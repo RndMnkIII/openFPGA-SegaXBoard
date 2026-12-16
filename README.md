@@ -62,7 +62,7 @@ Two players. Each cabinet gun has a trigger (**Vulcan**) and a **MISSILE** butto
 
 Player 2 uses a second controller on the Dock with the same buttons. Both players insert coins into the same counter.
 
-**With an Analogizer** you can use [light guns](Analogizer.md#line-of-fire-with-light-guns) (port 1 is player 1, port 2 is player 2) or [PlayStation and N64 pads](Analogizer.md#line-of-fire-with-gamepads).
+**With an Analogizer** you can use [light guns](Analogizer.md#line-of-fire-with-light-guns) (port 1 is player 1, port 2 is player 2; [setting up the aim](Analogizer.md#setting-up-the-aim)) or [PlayStation and N64 pads](Analogizer.md#line-of-fire-with-gamepads).
 
 ## Analogizer
 
