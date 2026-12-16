@@ -159,7 +159,7 @@ Built by `.github/workflows/analogizer-build.yml` (Quartus Prime Lite 23.1std.1;
 |---|---|---|
 | ALMs (of 18,480) | 14,325 | 16,415 (89 %) |
 | M10K blocks (of 308) | 217 | 230 (75 %) |
-| Worst setup slack (with Analogizer: slow corners) | +0.376 ns | +0.282 ns |
+| Worst setup slack (with Analogizer: slow corners) | +0.376 ns | +0.267 ns |
 
 No setup, hold, recovery, removal or pulse-width slack is negative. The same note as upstream applies: these figures do
 not validate external asynchronous SRAM timing. The workflow artifacts are the reversed bitstream, the Quartus
