@@ -44,5 +44,12 @@ jobs:
         run: |
           zip="dist/EmDav-Sega-X-Board-$GITHUB_REF_NAME.zip"
           mv dist/EmDav-Sega-X-Board-v*.zip "$zip"
-          gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "Sega X Board with Analogizer ($GITHUB_REF_NAME)" --notes-file tools/analogizer_ci/release_notes.md
+          title="Sega X Board with Analogizer ($GITHUB_REF_NAME)"
+          notes=tools/analogizer_ci/release_notes.md
+          # a release made on the web creates the tag that starts this job: fill that one in
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "$title" --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "$title" --notes-file "$notes"
+          fi
