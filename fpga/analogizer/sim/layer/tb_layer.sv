@@ -9,6 +9,8 @@ module tb_layer;
     logic [31:0] k1 = 32'h1000_0000, k2 = 32'h0000_0000;
     logic [31:0] j1 = 32'h1122_3344, j2 = 32'h5566_7788;
     logic        stick_analog = 1'b0;
+    logic        gun_game = 1'b0;
+    wire         gun_active;
     wire  [31:0] o1, o2, oj1, oj2;
     wire  [7:0]  b2, b3, b1;
     wire  [7:4]  b0;
@@ -24,6 +26,8 @@ module tb_layer;
         .stick_analog(stick_analog), .snac_p3_key(), .snac_p4_key(),
         .clk_vid(clkv), .ce_pix(1'b0), .r(8'd0), .g(8'd0), .b(8'd0), .hs(1'b0), .vs(1'b0), .hblank(1'b1), .vblank(1'b1),
         .pocket_blank_screen(),
+        .gun_game(gun_game), .gun_active(gun_active), .gun_aim_x(), .gun_aim_y(),
+        .gun_fire(), .gun_bomb(), .gun_coin(), .gun_start(), .gun_sync_low(),
         .cart_tran_bank2(b2), .cart_tran_bank2_dir(), .cart_tran_bank3(b3), .cart_tran_bank3_dir(),
         .cart_tran_bank1(b1), .cart_tran_bank1_dir(), .cart_tran_bank0(b0), .cart_tran_bank0_dir(),
         .cart_tran_pin30(p30), .cart_tran_pin30_dir(), .cart_pin30_pwroff_reset(), .cart_tran_pin31(p31), .cart_tran_pin31_dir()
@@ -37,6 +41,11 @@ module tb_layer;
     endtask
     task automatic set(input logic ena, input logic [4:0] t, input logic [1:0] a, input logic sa);
         dut.analogizer.ena_t = ena; dut.analogizer.type_t = t; dut.analogizer.assign_t = {2'b00, a}; stick_analog = sa; settle();
+    endtask
+    task automatic gun_seen_pulse;
+        @(posedge clkv); dut.analogizer.gun_seen_t = 1'b1;
+        @(posedge clkv); dut.analogizer.gun_seen_t = 1'b0;
+        settle();
     endtask
     // independent reference for the N64 stick scaling: round toward -inf of 1.625 per term, saturated
     function automatic [7:0] ref_n64(input int u);
@@ -91,6 +100,21 @@ module tb_layer;
         check("N64: module told not to mirror the stick", {31'd0, dut.analogizer.stick_dirs_seen}, 32'd0);
         set(1, 5'h15, 2'd0, 1'b0);
         check("N64: module told to mirror the stick", {31'd0, dut.analogizer.stick_dirs_seen}, 32'd1);
+
+        // GunCon: only in a gun game with a PSX type; then the Pocket words pass through
+        gun_game = 1'b0; set(1, 5'h11, 2'd0, 1'b0); gun_seen_pulse();
+        check("gun: not a gun game", {31'd0, gun_active}, 32'd0);
+        gun_game = 1'b1; set(1, 5'h01, 2'd0, 1'b0); gun_seen_pulse();
+        check("gun: not a PSX type", {31'd0, gun_active}, 32'd0);
+        set(1, 5'h11, 2'd0, 1'b0);
+        check("gun: not detected yet, SNAC pad in use", o1, 32'h1000_0011);
+        gun_seen_pulse();
+        check("gun: detected", {31'd0, gun_active}, 32'd1);
+        check("gun: P1 keys are the Pocket's", o1, k1); check("gun: P1 joy is the Pocket's", oj1, j1);
+        set(1, 5'h11, 2'd3, 1'b0);
+        check("gun: P2/P1 P1 keys", o1, k1); check("gun: P2/P1 P2 keys", o2, k2);
+        gun_game = 1'b0; settle();
+        check("gun: off with another game", {31'd0, gun_active}, 32'd0);
 
         if (errors == 0) $display("PASS layer (%0d checks)", checks);
         else             $display("FAIL layer: %0d of %0d checks", errors, checks);

@@ -35,6 +35,7 @@ jobs:
       - run: sh fpga/analogizer/sim/layer/run.sh
       - run: sh fpga/analogizer/sim/n64/run.sh
       - run: sh fpga/analogizer/sim/n64/run_snac.sh
+      - run: sh fpga/analogizer/sim/gun/run.sh
 
   build:
     name: Quartus compile

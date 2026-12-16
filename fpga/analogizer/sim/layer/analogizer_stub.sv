@@ -19,7 +19,7 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
 	input wire bridge_endian_little,
 	input  wire [31:0] bridge_addr,
 	input  wire        bridge_rd,
-	output wire [31:0] analogizer_bridge_rd_data,
+	output reg  [31:0] analogizer_bridge_rd_data,
 	input  wire        bridge_wr,
 	input  wire [31:0] bridge_wr_data,
 
@@ -84,7 +84,16 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
     output wire signed [8:0] o_mouse_dx,
     output wire signed [8:0] o_mouse_dy,
     output wire signed [4:0] o_mouse_dz,
-    output wire              o_mouse_ready
+    output wire              o_mouse_ready,
+    //GunCon (see openFPGA_Pocket_Analogizer_SNAC)
+    input  wire              i_gun_ena,
+    input  wire              i_gun_poll_tgl,
+    output wire              o_gun_seen,
+    output wire              o_gun_done_tgl,
+    output wire              o_gun_ok,
+    output wire [15:0]       o_gun_btn,
+    output wire [15:0]       o_gun_x,
+    output wire [15:0]       o_gun_y
 );
 	logic        ena_t = 1'b0;
 	logic [4:0]  type_t = 5'h0;
@@ -98,4 +107,9 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
 	assign p1_btn_state = p1b;  assign p2_btn_state = p2b;  assign p3_btn_state = 16'h0;  assign p4_btn_state = 16'h0;
 	assign p1_joy_state = p1j;  assign p2_joy_state = p2j;
 	always @(*) stick_dirs_seen = i_n64_stick_dirs;
+	// GunCon: only the detection pulse is driven by the bench
+	logic        gun_seen_t = 1'b0;
+	assign o_gun_seen = gun_seen_t;
+	assign o_gun_done_tgl = 1'b0;  assign o_gun_ok = 1'b0;
+	assign o_gun_btn = 16'hFFFF;   assign o_gun_x = 16'd0;  assign o_gun_y = 16'd0;
 endmodule

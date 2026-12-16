@@ -1,4 +1,5 @@
 // Modified 2026-12-15 by Javier (RndMnkIII), Sega X Board port: input i_n64_stick_dirs passed to the SNAC module. See Analogizer.md.
+// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: GunCon ports of the SNAC module. See Analogizer.md.
 // Modified 2026-12-10 and 2026-12-11 by Javier (RndMnkIII): Generic HS/VS/blanking sampling restored for the multi-core wrapper; the configuration synchronizer uses analogizer_synch (no shift-register RAM inference); N64_PADS parameter passed to the SNAC module (N64 Joybus pads). Analogizer support only; core logic unchanged. See Analogizer.md.
 // Modified 2026-12-15 by Javier (RndMnkIII): i_busyr (clk_74a) is reset by the new input i_rst_74a, a clk_74a-domain reset, instead of i_rst_apf (clk_vid domain). See Analogizer.md.
 //This module encapsulates all Analogizer adapter signals
@@ -158,7 +159,16 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
     output wire signed [8:0] o_mouse_dx,
     output wire signed [8:0] o_mouse_dy,
     output wire signed [4:0] o_mouse_dz,
-    output wire              o_mouse_ready
+    output wire              o_mouse_ready,
+    //GunCon (see openFPGA_Pocket_Analogizer_SNAC)
+    input  wire              i_gun_ena,
+    input  wire              i_gun_poll_tgl,
+    output wire              o_gun_seen,
+    output wire              o_gun_done_tgl,
+    output wire              o_gun_ok,
+    output wire [15:0]       o_gun_btn,
+    output wire [15:0]       o_gun_x,
+    output wire [15:0]       o_gun_y
 );
 
 	//Configuration file dat
@@ -298,7 +308,12 @@ assign analogizer_osd_out        = analogizer_osd_out2;
 		.o_mouse_dx   (o_mouse_dx),
 		.o_mouse_dy   (o_mouse_dy),
 		.o_mouse_dz   (o_mouse_dz),
-		.o_mouse_ready(o_mouse_ready)
+		.o_mouse_ready(o_mouse_ready),
+
+		//GunCon
+		.i_gun_ena(i_gun_ena), .i_gun_poll_tgl(i_gun_poll_tgl),
+		.o_gun_seen(o_gun_seen), .o_gun_done_tgl(o_gun_done_tgl), .o_gun_ok(o_gun_ok),
+		.o_gun_btn(o_gun_btn), .o_gun_x(o_gun_x), .o_gun_y(o_gun_y)
 	); 
 
 

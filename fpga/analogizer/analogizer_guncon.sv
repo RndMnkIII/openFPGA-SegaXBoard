@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// GunCon (G-Con45 / NPC-103) through SNAC PSX for Line of Fire on the Sega X Board.
+// Analogizer adapter and guncon_sio.sv by @RndMnkIII; gun sync, shot calibration and
+// coordinate conversion follow the GunCon test of his Analogizer Toolbox. 2026-12-16.
+//
+//  * 'allow' (gun game and a PSX SNAC type) puts the composite sync on 'sync_low' so
+//    the gun can measure the beam.
+//  * The normal PSX reader reports 'id_seen' when a device answers with ID 0x63. Only
+//    then 'ena' hands the port to guncon_sio.sv, polled once per frame after the last
+//    visible line. After LOST_POLLS failed polls the port goes back to the pad reader.
+//  * Position: 0..255 per axis, as the game's gun ADC (MAME lightgun ports):
+//        aim_x = (X - X_ORG) * 5/8      X counts 8 MHz periods from the hsync edge
+//        aim_y = (Y - Y_ORG) * 8/7      Y counts lines from the vsync edge
+//    The factors are for 320x224 at 6.25 MHz. Without light the last position is kept.
+//  * Buttons: trigger = fire, B = bomb, A = coin (tap) and start (held).
+//    A held + trigger: shoot the centre of the screen to calibrate (not fired in game).
+`default_nettype none
+
+module analogizer_guncon #(
+    parameter integer X_ORG      = 82,   // 8 MHz periods from the hsync edge to pixel 0
+    parameter integer Y_ORG      = 21,   // lines from the vsync edge to line 0
+    parameter integer LOST_POLLS = 64,   // must exceed guncon_sio's port alternation (2 x 16)
+    parameter integer HOLDOFF    = 32    // frames ignoring 'id_seen' after giving the port back
+)(
+    input  wire        clk,
+    input  wire        rst,
+    input  wire        allow,            // gun game, Analogizer on and a PSX SNAC type
+    input  wire        id_seen,          // pad reader: a device answered ID 0x63 (pulse)
+
+    // guncon_sio
+    output reg         ena,
+    output reg         poll_tgl,
+    input  wire        done_tgl,
+    input  wire        ok,
+    input  wire [15:0] buttons,          // active low
+    input  wire [15:0] x,
+    input  wire [15:0] y,
+
+    // raster sent to the CRT (active high)
+    input  wire        hs,
+    input  wire        vs,
+    input  wire        vblank,
+
+    output reg  [7:0]  aim_x,
+    output reg  [7:0]  aim_y,
+    output reg         fire,
+    output reg         bomb,
+    output reg         coin,
+    output reg         start,
+    output reg         sync_low          // 1: pull the gun sync line low
+);
+
+    // Composite sync as the CRT gets it: VS is resampled on the hsync leading edge
+    // (as openFPGA_Pocket_Analogizer does) and composite = HS XNOR VS.
+    reg hs_d = 1'b0, gun_vs = 1'b0;
+    wire gun_vs_next = (hs & ~hs_d) ? vs : gun_vs;     // no glitch where VS changes
+    always @(posedge clk) begin
+        hs_d     <= hs;
+        gun_vs   <= gun_vs_next;
+        sync_low <= allow & (hs ^ gun_vs_next);
+    end
+
+    reg vb_d = 1'b0, done_d = 1'b0;
+    wire vb_rise = vblank & ~vb_d;
+    wire done    = done_tgl ^ done_d;
+
+    // one poll per frame, between the last visible line and the vertical sync
+    always @(posedge clk) begin
+        vb_d   <= vblank;
+        done_d <= done_tgl;
+        if (ena && vb_rise) poll_tgl <= ~poll_tgl;
+    end
+
+    // ------------------------------------------------- screen position of the last shot
+    wire signed [11:0] dx = $signed({2'b00, x[9:0]}) - 12'(X_ORG);
+    wire signed [11:0] dy = $signed({3'b000, y[8:0]}) - 12'(Y_ORG);
+    wire signed [14:0] dx5 = $signed({dx[11], dx, 2'b00}) + dx;                 // x5
+    wire signed [11:0] raw_x = dx5 >>> 3;                                       // x5/8
+    wire signed [11:0] raw_y = dy + (dy >>> 3) + (dy >>> 6);                    // ~x8/7
+
+    // calibration: offsets that bring a shot at the screen centre to (128,128)
+    reg signed [11:0] cal_x = 12'sd0, cal_y = 12'sd0;
+
+    function automatic [7:0] clamp8(input signed [11:0] v);
+        clamp8 = v[11] ? 8'd0 : (|v[10:8]) ? 8'd255 : v[7:0];
+    endfunction
+
+    // X = 1 is the gun's "no light" / "unexpected light" answer
+    wire seen = ok && (x[15:1] != 15'd0);
+
+    wire trig_n = buttons[13], a_n = buttons[3], b_n = buttons[14];
+    wire trig = ok & ~trig_n, side_a = ok & ~a_n, side_b = ok & ~b_n;
+
+    reg [6:0] lost = 7'd0;
+    reg [6:0] hold = 7'd0;                // frames after giving the port back
+    reg [5:0] a_frames = 6'd0;
+    reg       trig_q = 1'b0;
+    reg       cal_pend = 1'b0;            // calibration shot waiting for a lit reading
+    reg [2:0] cal_wait = 3'd0;
+
+    initial begin
+        ena = 1'b0; poll_tgl = 1'b0; aim_x = 8'd128; aim_y = 8'd128;
+        fire = 1'b0; bomb = 1'b0; coin = 1'b0; start = 1'b0; sync_low = 1'b0;
+    end
+
+    always @(posedge clk) begin
+        if (rst || !allow) begin
+            ena <= 1'b0; lost <= 7'd0; hold <= 7'd0; a_frames <= 6'd0; trig_q <= 1'b0; cal_pend <= 1'b0;
+            fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0;
+        end else begin
+            if (vb_rise && hold != 7'd0) hold <= hold - 7'd1;
+            if (!ena) begin
+                if (id_seen && hold == 7'd0) begin ena <= 1'b1; lost <= 7'd0; end
+                fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0;
+                a_frames <= 6'd0; trig_q <= 1'b0; cal_pend <= 1'b0;
+            end else if (done) begin
+                trig_q <= trig;
+                // buttons
+                if (!side_a)                a_frames <= 6'd0;
+                else if (a_frames != 6'd63) a_frames <= a_frames + 6'd1;
+                coin  <= side_a && a_frames < 6'd6;
+                start <= side_a && a_frames >= 6'd30;
+                fire  <= trig && !side_a;
+                bomb  <= side_b;
+                // calibration shot: A held and a new trigger pull
+                if (side_a && trig && !trig_q) begin cal_pend <= 1'b1; cal_wait <= 3'd4; end
+                else if (cal_pend) begin
+                    cal_wait <= cal_wait - 3'd1;
+                    if (cal_wait == 3'd1) cal_pend <= 1'b0;
+                end
+                // position
+                if (seen) begin
+                    if (cal_pend || (side_a && trig && !trig_q)) begin
+                        cal_pend <= 1'b0;
+                        cal_x <= 12'sd128 - raw_x;
+                        cal_y <= 12'sd128 - raw_y;
+                        aim_x <= 8'd128;
+                        aim_y <= 8'd128;
+                    end else begin
+                        aim_x <= clamp8(raw_x + cal_x);
+                        aim_y <= clamp8(raw_y + cal_y);
+                    end
+                end
+                // gone?
+                if (ok) lost <= 7'd0;
+                else if (lost == 7'(LOST_POLLS - 1)) begin
+                    ena <= 1'b0; hold <= 7'(HOLDOFF);
+                end else lost <= lost + 7'd1;
+            end
+        end
+    end
+endmodule
+
+`default_nettype wire

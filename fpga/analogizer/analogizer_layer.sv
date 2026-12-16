@@ -2,7 +2,7 @@
 // Analogizer integration layer for the Sega X Board Pocket port.
 // Analogizer adapter and openFPGA_Pocket_Analogizer RTL by @RndMnkIII.
 // Derived from the layer of his BAZSET OpenFPGA Analogizer branch (common/analogizer/),
-// 2026-12-15, renamed and extended with analog sticks.
+// 2026-12-15, renamed and extended with analog sticks; 2026-12-16, GunCon for gun games.
 //
 // One instance in core_top. It owns everything the Analogizer needs at the APF boundary:
 //
@@ -19,6 +19,9 @@
 //     the stick moves the D-pad bits; while it is, the D-pad bits are the pad's
 //     D-pad alone, so a deflected stick is not also a full-lock digital press.
 //   * pocket_blank_screen request for the Pocket LCD.
+//   * GunCon on SNAC PSX while gun_game is set (analogizer_guncon.sv): aim, buttons
+//     and the sync line of the gun. While a gun is in use the Pocket controller
+//     words pass through unchanged and the gun's controls come out on gun_*.
 //
 //
 // Video input: the core's native raster in its own system clock domain
@@ -43,7 +46,9 @@ module analogizer_layer #(
     parameter [26:0]  COLORBURST_RANGE = {7'd40, 10'd200, 10'd240}, // {start, NTSC end, PAL end} in clk_vid cycles
     parameter [15:0]  CONFIG_SLOT_ID   = 16'd10,      // data.json id of analogizer.bin
     parameter [7:0]   CONFIG_ADDR      = 8'hF7,       // data.json address 0xF7000000
-    parameter integer N64_PADS         = 2            // N64 pads (SNAC type 0x15) the core polls: 1..4 (ports above it are left alone)
+    parameter integer N64_PADS         = 2,           // N64 pads (SNAC type 0x15) the core polls: 1..4 (ports above it are left alone)
+    parameter integer GUN_X_ORG        = 82,          // GunCon: 8 MHz periods from the hsync edge to pixel 0
+    parameter integer GUN_Y_ORG        = 21           // GunCon: lines from the vsync edge to line 0
 )(
     // ---------------------------------------------------------------- APF host
     input  wire        clk_74a,
@@ -95,6 +100,17 @@ module analogizer_layer #(
     input  wire        vblank,                // active high
 
     output wire        pocket_blank_screen,   // clk_vid domain, quasi-static: blank the Pocket LCD
+
+    // ---------------------------------------------------- GunCon (clk_vid)
+    input  wire        gun_game,              // the loaded game uses guns (quasi-static)
+    output wire        gun_active,            // a GunCon is in use
+    output wire [7:0]  gun_aim_x,             // 0..255, left to right
+    output wire [7:0]  gun_aim_y,             // 0..255, top to bottom
+    output wire        gun_fire,
+    output wire        gun_bomb,
+    output wire        gun_coin,
+    output wire        gun_start,
+    output wire        gun_sync_low,          // 1: pull the gun's sync line low (open drain)
 
     // ------------------------------------------------------ cartridge port
     inout  wire [7:0]  cart_tran_bank2,
@@ -171,6 +187,21 @@ assign pocket_blank_screen = pocket_blank_screen_vid & analogizer_ena;
 // ---------------------------------------------------------------------------
 wire [15:0] p1_btn, p2_btn, p3_btn, p4_btn;
 wire [31:0] p1_joy, p2_joy;
+
+// GunCon: only for gun games with a PSX SNAC type selected
+wire        gun_allow = gun_game & analogizer_ena & (snac_game_cont_type[4:2] == 3'b100);   // 0x10..0x13
+wire        gun_poll_tgl, gun_done_tgl, gun_seen, gun_ok;
+wire [15:0] gun_btn, gun_x, gun_y;
+
+analogizer_guncon #(.X_ORG(GUN_X_ORG), .Y_ORG(GUN_Y_ORG)) guncon (
+    .clk(clk_vid), .rst(rst_apf), .allow(gun_allow), .id_seen(gun_seen),
+    .ena(gun_active), .poll_tgl(gun_poll_tgl),
+    .done_tgl(gun_done_tgl), .ok(gun_ok), .buttons(gun_btn), .x(gun_x), .y(gun_y),
+    .hs(hs), .vs(vs), .vblank(vblank),
+    .aim_x(gun_aim_x), .aim_y(gun_aim_y),
+    .fire(gun_fire), .bomb(gun_bomb), .coin(gun_coin), .start(gun_start),
+    .sync_low(gun_sync_low)
+);
 
 openFPGA_Pocket_Analogizer #(
     .MASTER_CLK_FREQ           ( MASTER_CLK_FREQ ),
@@ -254,7 +285,16 @@ openFPGA_Pocket_Analogizer #(
     .o_mouse_dx                (                       ),
     .o_mouse_dy                (                       ),
     .o_mouse_dz                (                       ),
-    .o_mouse_ready             (                       )
+    .o_mouse_ready             (                       ),
+    // GunCon
+    .i_gun_ena                 ( gun_active            ),
+    .i_gun_poll_tgl            ( gun_poll_tgl          ),
+    .o_gun_seen                ( gun_seen              ),
+    .o_gun_done_tgl            ( gun_done_tgl          ),
+    .o_gun_ok                  ( gun_ok                ),
+    .o_gun_btn                 ( gun_btn               ),
+    .o_gun_x                   ( gun_x                 ),
+    .o_gun_y                   ( gun_y                 )
 );
 
 // ---------------------------------------------------------------------------
@@ -270,6 +310,7 @@ wire [4:0]  cont_type_74;
 wire [3:0]  cont_assign_74;
 wire        ana_ena_74;
 wire        stick_analog_74;
+wire        gun_active_74;
 
 analogizer_synch #(.WIDTH(16)) p1b_s (.i(p1_btn), .o(p1_btn_74), .clk(clk_74a), .rise(), .fall());
 analogizer_synch #(.WIDTH(16)) p2b_s (.i(p2_btn), .o(p2_btn_74), .clk(clk_74a), .rise(), .fall());
@@ -277,8 +318,8 @@ analogizer_synch #(.WIDTH(16)) p3b_s (.i(p3_btn), .o(p3_btn_74), .clk(clk_74a), 
 analogizer_synch #(.WIDTH(16)) p4b_s (.i(p4_btn), .o(p4_btn_74), .clk(clk_74a), .rise(), .fall());
 analogizer_synch #(.WIDTH(32)) p1j_s (.i(p1_joy), .o(p1_joy_74), .clk(clk_74a), .rise(), .fall());
 analogizer_synch #(.WIDTH(32)) p2j_s (.i(p2_joy), .o(p2_joy_74), .clk(clk_74a), .rise(), .fall());
-analogizer_synch #(.WIDTH(11)) cfg_s (.i({stick_analog, analogizer_ena, snac_cont_assignment, snac_game_cont_type}),
-                             .o({stick_analog_74, ana_ena_74, cont_assign_74, cont_type_74}), .clk(clk_74a), .rise(), .fall());
+analogizer_synch #(.WIDTH(12)) cfg_s (.i({gun_active, stick_analog, analogizer_ena, snac_cont_assignment, snac_game_cont_type}),
+                             .o({gun_active_74, stick_analog_74, ana_ena_74, cont_assign_74, cont_type_74}), .clk(clk_74a), .rise(), .fall());
 
 wire snac_is_psx_analog = (cont_type_74 == 5'h12) || (cont_type_74 == 5'h13);
 wire snac_is_n64        = (cont_type_74 == 5'h15);
@@ -336,7 +377,7 @@ endfunction
 reg use_p1, use_p2, from2_p1, from2_p2;
 always @* begin
     use_p1 = 1'b0; use_p2 = 1'b0; from2_p1 = 1'b0; from2_p2 = 1'b0;
-    if (ana_ena_74 && cont_type_74 != 5'h0) begin
+    if (ana_ena_74 && cont_type_74 != 5'h0 && !gun_active_74) begin   // a GunCon leaves the Pocket words alone
         case (cont_assign_74[1:0])
             2'd0:    begin use_p1 = 1'b1; end
             2'd1:    begin use_p2 = 1'b1; end

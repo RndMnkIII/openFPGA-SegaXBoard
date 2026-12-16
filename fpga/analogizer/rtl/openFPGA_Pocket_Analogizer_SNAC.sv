@@ -1,4 +1,5 @@
 // Modified 2026-12-15 by Javier (RndMnkIII), Sega X Board port: input i_n64_stick_dirs passed to the N64 module. See Analogizer.md.
+// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: GunCon on the PSX pins (guncon_sio.sv), as in Analogizer Toolbox. See Analogizer.md.
 //This module encapsulates all Analogizer adapter SNAC controllers
 // Original work by @RndMnkIII. 
 // Date: 01/2024 
@@ -122,8 +123,17 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
     output wire signed [8:0] o_mouse_dx,
     output wire signed [8:0] o_mouse_dy,
     output wire signed [4:0] o_mouse_dz,
-    output wire              o_mouse_ready
-    
+    output wire              o_mouse_ready,
+
+    //GunCon: while i_gun_ena is set it takes the PSX pins (see guncon_sio.sv)
+    input  wire              i_gun_ena,
+    input  wire              i_gun_poll_tgl,     // each change asks for one poll
+    output wire              o_gun_seen,         // the pad reader saw a GunCon
+    output wire              o_gun_done_tgl,
+    output wire              o_gun_ok,
+    output wire [15:0]       o_gun_btn,
+    output wire [15:0]       o_gun_x,
+    output wire [15:0]       o_gun_y
 ); 
     //
     logic SNAC_OUT1 ; //cart_tran_bank1[6]                                           D-
@@ -420,10 +430,13 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
     wire [31:0] psx_joy1, psx_joy2;
     wire PSX_SNAC_OUT1 ;
     wire PSX_SNAC_OUT2 ;
+    wire pad_sck, pad_cmd, pad_att1, pad_att2;          // PSX pad reader
+    wire gun_sck, gun_cmd, gun_att1, gun_att2;          // GunCon
     analogizer_psx #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ)) psx (
         .i_clk(i_clk),
         .i_rst(reset_on_change),
-        .i_ena(psx_ena),
+        .i_ena(psx_ena & ~i_gun_ena),
+        .o_gun_seen(o_gun_seen),
         .i_stb(stb_clk),
         .key1(psx_key1),
         .joy1(psx_joy1),
@@ -432,15 +445,29 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
         //PSX RUMBLE INTERFACE
         .i_VIB_SW1(i_VIB_SW1), .i_VIB_DAT1(i_VIB_DAT1), .i_VIB_SW2(i_VIB_SW2), .i_VIB_DAT2(i_VIB_DAT2), 
         //PSX EXTERNAL INTERFACE
-        .PSX_CLK(SNAC_IO3_B),
+        .PSX_CLK(pad_sck),
         .PSX_DAT(SNAC_IN4),
-        .PSX_CMD(SNAC_IO6_B),
-        .PSX_ATT1(PSX_SNAC_OUT1),
-        .PSX_ATT2(PSX_SNAC_OUT2),
+        .PSX_CMD(pad_cmd),
+        .PSX_ATT1(pad_att1),
+        .PSX_ATT2(pad_att2),
         .PSX_ACK(SNAC_IO5_B),
         .DBG_TX(DBG_TX)
     );
     //assign PSX_SNAC_OUT2 = 1'b1;
+
+    //GunCon: same pins as the PSX pad (conf. B), one poll per frame
+    guncon_sio #(.CLK_HZ(MASTER_CLK_FREQ)) gun (
+        .clk(i_clk), .ena(i_gun_ena & psx_ena), .poll_tgl(i_gun_poll_tgl),
+        .sck(gun_sck), .cmd(gun_cmd), .att1_n(gun_att1), .att2_n(gun_att2),
+        .dat(SNAC_IN4), .ack_n(SNAC_IO5_B),
+        .done_tgl(o_gun_done_tgl), .ok(o_gun_ok), .id(), .port(),
+        .buttons(o_gun_btn), .x(o_gun_x), .y(o_gun_y)
+    );
+
+    assign SNAC_IO3_B    = i_gun_ena ? gun_sck  : pad_sck;
+    assign SNAC_IO6_B    = i_gun_ena ? gun_cmd  : pad_cmd;
+    assign PSX_SNAC_OUT1 = i_gun_ena ? gun_att1 : pad_att1;
+    assign PSX_SNAC_OUT2 = i_gun_ena ? gun_att2 : pad_att2;
 
     //DB15/NES/SNES game controller
     wire [15:0] sl_p1 ;
@@ -581,10 +608,11 @@ pcengine_game_controller_multitap #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ)) pcegmutit
         GC_PSX, GC_PSX_ANALOG, GC_PSX_FAST, GC_PSX_ANALOG_FAST: begin
             SNAC_OUT1 = PSX_SNAC_OUT1;
             SNAC_OUT2 = PSX_SNAC_OUT2;
-            p1_btn_state = psx_key1; 
-            p1_joy_state = psx_joy1;
-            p2_btn_state = psx_key2; 
-            p2_joy_state = psx_joy2;
+            // with the GunCon on the port there is no pad: its controls go out apart
+            p1_btn_state = i_gun_ena ? 16'h0 : psx_key1;
+            p1_joy_state = i_gun_ena ? 32'h80808080 : psx_joy1;
+            p2_btn_state = i_gun_ena ? 16'h0 : psx_key2;
+            p2_joy_state = i_gun_ena ? 32'h80808080 : psx_joy2;
             p3_btn_state = 16'h0;
             p4_btn_state = 16'h0;
         end

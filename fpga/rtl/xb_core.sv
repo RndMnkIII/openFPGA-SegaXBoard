@@ -1,3 +1,4 @@
+// Modified 2026-12-16 by Javier (RndMnkIII): the crosshair option also applies in lightgun mode (GunCon). See Analogizer.md.
 //============================================================================
 //  Sega X Board — board top
 //  M1: both 68000s (fx68k) with ROM caches, every CPU-visible RAM, the
@@ -807,7 +808,7 @@ end
 assign hb = hb_d; assign vb = vb_d2; assign hs = hs_d; assign vs = vs_d;
 // crosshair overlay for the gamepad gun mode (P1 white, P2 yellow): the
 // 0..255 positions map to the 320x224 screen as MAME's crosshairs do
-wire        xh_on = xhair_en && gun_mode && board_desc.gun_inputs;
+wire        xh_on = xhair_en && board_desc.gun_inputs;   // also in lightgun mode (GunCon)
 // products need 11 bits (255*5 = 1275, 255*7 = 1785) before the shift
 wire [11:0] xh1_xm = {4'b0000, gun1_x} * 12'd5, xh1_ym = {4'b0000, gun1_y} * 12'd7;
 wire [11:0] xh2_xm = {4'b0000, gun2_x} * 12'd5, xh2_ym = {4'b0000, gun2_y} * 12'd7;

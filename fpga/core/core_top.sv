@@ -7,6 +7,7 @@
 //  Modified 2026-12-15 by Javier (RndMnkIII): Analogizer support (cartridge-port
 //  video DAC and SNAC controllers, analogizer.bin settings, optional Pocket
 //  screen blanking). The game logic is unchanged. See Analogizer.md.
+//  Modified 2026-12-16: GunCon (SNAC PSX) for Line of Fire.
 //============================================================================
 `default_nettype none
 
@@ -133,7 +134,10 @@ assign port_ir_tx = 1'b0;
 assign port_ir_rx_disable = 1'b1;
 assign bridge_endian_little = 1'b0;
 // The cartridge port is driven by the Analogizer layer (end of this file).
-assign port_tran_so = 1'bz;      assign port_tran_so_dir = 1'b0;
+// GunCon sync: open drain on the link port SO (the SNAC PSX adapter has the pull-up), driven
+// only for a gun game with a PSX SNAC type, as in the other Analogizer cores.
+wire gun_sync_low;
+assign port_tran_so = gun_sync_low ? 1'b0 : 1'bz;      assign port_tran_so_dir = gun_sync_low;
 assign port_tran_si = 1'bz;      assign port_tran_si_dir = 1'b0;
 assign port_tran_sck = 1'bz;     assign port_tran_sck_dir = 1'b0;
 assign port_tran_sd = 1'bz;      assign port_tran_sd_dir = 1'b0;
@@ -331,7 +335,12 @@ wire [7:0] ax=axis(joy_b[7:0],1'b0);
 wire [7:0] ay=axis(joy_b[15:8],invert_y && !board_desc.gun_inputs);
 wire [7:0] at_y=axis(joy_b[31:24],invert_t);
 
-wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,(pad[14] && diagnostics!=2),(pad[15] && diagnostics!=2),pad[5],pad[4],pad[0],pad[1],pad[2],pad[3]};
+// GunCon (SNAC PSX): its buttons add to the Pocket's and its position replaces the cursor.
+wire gun_active, gun_fire, gun_bomb, gun_coin, gun_start;
+wire [7:0] gun_aim_x, gun_aim_y;
+wire [15:0] pad_in = pad | {gun_start, gun_coin, 8'd0, gun_bomb, gun_fire, 4'd0};
+
+wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,(pad_in[14] && diagnostics!=2),(pad_in[15] && diagnostics!=2),pad_in[5],pad_in[4],pad[0],pad[1],pad[2],pad[3]};
 tile_store tiles(.clk(clk_sys),.load(ioctl_wr && ioctl_addr>=27'h5a0040 && ioctl_addr<27'h5d0040),.dest(ioctl_addr-27'h5a0040),.din(ioctl_dout),.busy(store_busy),.rst(por_rst),.playing(!reset),.*);
 wire DDRAM_BUSY,DDRAM_DOUT_READY,DDRAM_RD,DDRAM_WE;
 wire [7:0] DDRAM_BURSTCNT,DDRAM_BE;
@@ -487,6 +496,13 @@ always_comb begin
 end
 reg [7:0] dip_sync=8'hdd;
 always @(posedge clk_sys) dip_sync<=dips;
+// Stick axes of the core: the pad's, or the GunCon position in lightgun mode. Registered so the
+// sticks do not add a long combinational path through the core's crosshair logic.
+reg signed [7:0] core_stick_x=0, core_stick_y=0;
+always @(posedge clk_sys) begin
+ core_stick_x <= gun_active ? $signed(gun_aim_x ^ 8'h80) : $signed(ax);
+ core_stick_y <= gun_active ? $signed(gun_aim_y ^ 8'h80) : $signed(ay);
+end
 wire signed [7:0] aimx=pad[2] ? -8'sd100 : pad[3] ? 8'sd100 : 8'd0;
 wire signed [7:0] aimy=pad[0] ? -8'sd100 : pad[1] ? 8'sd100 : 8'd0;
 xb_core core (
@@ -506,8 +522,8 @@ xb_core core (
     .p6_req(p6_req), .p6_addr(p6_addr), .p6_dout(p6_dout), .p6_ack(p6_ack),
     .p7_req(p7_req), .p7_addr(p7_addr), .p7_dout(p7_dout), .p7_ack(p7_ack),
     .p1_buttons(p1_btn), .p2_buttons('0),.aim1_x(aimx),.aim1_y(aimy),.aim2_x('0),.aim2_y('0),
-    .stick2_x('0),.stick2_y('0),.gun_mode(1'b1),.speed1(cursor_speed),.speed2('0),.xhair_en(cross_on),
-    .stick_x(ax),.stick_y(ay),.throttle(at_y ^ 8'h80),.stick_mode(mode),
+    .stick2_x('0),.stick2_y('0),.gun_mode(!gun_active),.speed1(cursor_speed),.speed2('0),.xhair_en(cross_on),
+    .stick_x(core_stick_x),.stick_y(core_stick_y),.throttle(at_y ^ 8'h80),.stick_mode(mode),
     .ana_curve(curve),.ana_range(span),.dpad_ramp(ramp_on),.stick_recenter(center_on),.ana_cal(calibrate),
     .dsw_a(freeplay ? 8'h00 : 8'hff),.dsw_b(dip_sync),.service(diagnostics==2 && pad[14]),.test(diagnostics==1 || (diagnostics==2 && pad[15])),.coin1(p1_btn[7]),.coin2('0),
     .nv_download('0),.nv_upload('0),.nv_wr('0),.nv_rd('0),.nv_addr('0),.nv_din('0),
@@ -584,6 +600,11 @@ analogizer_layer #(
     .r ( ana_rgb[23:16] ), .g ( ana_rgb[15:8] ), .b ( ana_rgb[7:0] ),
     .hs ( ana_hs ), .vs ( ana_vs ), .hblank ( ana_hb ), .vblank ( ana_vb ),
     .pocket_blank_screen ( ana_pocket_blank ),
+
+    .gun_game ( board_desc.gun_inputs ), .gun_active ( gun_active ),
+    .gun_aim_x ( gun_aim_x ), .gun_aim_y ( gun_aim_y ),
+    .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_coin ( gun_coin ), .gun_start ( gun_start ),
+    .gun_sync_low ( gun_sync_low ),
 
     .cart_tran_bank2 ( cart_tran_bank2 ), .cart_tran_bank2_dir ( cart_tran_bank2_dir ),
     .cart_tran_bank3 ( cart_tran_bank3 ), .cart_tran_bank3_dir ( cart_tran_bank3_dir ),

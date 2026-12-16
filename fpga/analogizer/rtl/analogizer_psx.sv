@@ -1,4 +1,5 @@
 // Modified 2026-12-15 by Javier (RndMnkIII), Sega X Board port: a digital pad (ID 0x41) selected as an analog type reads centred sticks. See Analogizer.md.
+// Modified 2026-12-16 by Javier (RndMnkIII), Sega X Board port: o_gun_seen reports a GunCon (ID 0x63), which reads centred sticks. See Analogizer.md.
 
 // convert dualshock to Analogizer Analogue Pocket format
 // @RndMnkIII. 11/2024
@@ -62,7 +63,8 @@ module analogizer_psx #(parameter MASTER_CLK_FREQ=50_000_000) (
 	output PSX_ATT2,
 	input  PSX_ACK,
 	//output PSX_IRQ
-	output wire [3:0] DBG_TX
+	output wire [3:0] DBG_TX,
+	output reg  o_gun_seen      // pulse: a device answered with the GunCon ID (0x63)
 );
 	logic [7:0] rx0, rx1, rx2, rx3, rx4, rx5, rx6;
 	logic [7:0] RXD_ID;
@@ -75,6 +77,7 @@ module analogizer_psx #(parameter MASTER_CLK_FREQ=50_000_000) (
 		no_gamepad <= (&RXD_ID) & (&rx0); //both are FF no device detected
 		att1r <= PSX_ATT1;
 		att2r <= PSX_ATT2;
+		o_gun_seen <= ((~att1r & PSX_ATT1) | (~att2r & PSX_ATT2)) & ~no_gamepad & (RXD_ID == 8'h63);
 		//send_bytes1_stb <= 0;
 		//send_bytes2_stb <= 0;
 
@@ -90,7 +93,7 @@ module analogizer_psx #(parameter MASTER_CLK_FREQ=50_000_000) (
 				//       START    SELECT  R3      L3      R2      L2      R1      L1      Y       X       B       A       LEFT    RIGHT   DOWN    UP 
 				key1 <= {~rx1[3], ~rx1[0],~rx1[2],~rx1[1],~rx2[1],~rx2[0],~rx2[3],~rx2[2],~rx2[7],~rx2[4],~rx2[6],~rx2[5],~rx1[5],~rx1[7],~rx1[6],~rx1[4]};    
 				//       rstick_y rstick_x lstick_y lstick_x
-				joy1 <= (RXD_ID == 8'h41) ? 32'h80808080 : {rx4,rx3,rx6,rx5};
+				joy1 <= (RXD_ID == 8'h41 || RXD_ID == 8'h63) ? 32'h80808080 : {rx4,rx3,rx6,rx5};
 			end
 		end
 		else if(~att2r & PSX_ATT2) begin //capture when ATT2 becomes idle
@@ -105,7 +108,7 @@ module analogizer_psx #(parameter MASTER_CLK_FREQ=50_000_000) (
 				//       START    SELECT  R3      L3      R2      L2      R1      L1      Y       X       B       A       LEFT    RIGHT   DOWN    UP 
 				key2 <= {~rx1[3], ~rx1[0],~rx1[2],~rx1[1],~rx2[1],~rx2[0],~rx2[3],~rx2[2],~rx2[7],~rx2[4],~rx2[6],~rx2[5],~rx1[5],~rx1[7],~rx1[6],~rx1[4]};    
 				//       rstick_y rstick_x lstick_y lstick_x
-				joy2 <= (RXD_ID == 8'h41) ? 32'h80808080 : {rx4,rx3,rx6,rx5};
+				joy2 <= (RXD_ID == 8'h41 || RXD_ID == 8'h63) ? 32'h80808080 : {rx4,rx3,rx6,rx5};
 			end
 		end
 	end
