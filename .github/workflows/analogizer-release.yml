@@ -1,0 +1,48 @@
+# Publishes a pre-release for a tag like v0.1.2-analogizer.1: the package made by Package.ps1 from
+# the tagged tree and the bitstream of the last successful "Analogizer build". It stops if the FPGA
+# sources of the tag differ from the ones that bitstream was compiled from.
+name: Analogizer release
+
+on:
+  push:
+    tags: ['v*-analogizer.*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Release
+    runs-on: windows-latest   # Package.ps1 draws the platform cards with System.Drawing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Find the build of these sources
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r id sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/analogizer-build.yml/runs?branch=analogizer&status=success&per_page=1" -q '.workflow_runs[0] | "\(.id) \(.head_sha)"' | tr -d '\r')
+          git diff --quiet "$sha" HEAD -- fpga Cores ':!fpga/analogizer/sim' || { echo "::error::The FPGA sources changed since build $id ($sha)"; exit 1; }
+          echo "::notice::Bitstream of build $id, commit $sha"
+          echo "RUN_ID=$id" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: bitstream
+          path: Cores/EmDav.SegaXMulti
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Package
+        shell: pwsh
+        run: ./Package.ps1
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="dist/EmDav-Sega-X-Board-$GITHUB_REF_NAME.zip"
+          mv dist/EmDav-Sega-X-Board-v*.zip "$zip"
+          gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Sega X Board with Analogizer ($GITHUB_REF_NAME)" --notes-file tools/analogizer_ci/release_notes.md

@@ -7,11 +7,11 @@ Analog video and original-controller (SNAC) support for this Pocket port through
 
 **Line of Fire:** [light guns, one or two players](#line-of-fire-with-light-guns) · [gamepads](#line-of-fire-with-gamepads)
 
-This is mostly a change to the Pocket wrapper. In the Sega X Board logic (`fpga/rtl/xb_core.sv`) two small things
-change: the crosshair option also applies in lightgun mode, and player 2's gun mode and crosshair are chosen apart
-from player 1's.
+This is mostly a change to the Pocket wrapper. The changes in the Sega X Board logic (`fpga/rtl/xb_core.sv`) are all
+for the light guns: the crosshair option also applies in lightgun mode, player 2's gun mode and crosshair are chosen
+apart from player 1's, the shots can be offset, and there is a light screen to set up the aim.
 
-**Status: compiles and meets timing in GitHub Actions; not yet tested on hardware, GunCon included.** See [Verification](#verification).
+**Status: meets timing in GitHub Actions. Early hardware testing with one GunCon on a CRT; the latest aim set-up controls, two guns and the other checks in [Verification](#verification) are untested.**
 
 ## Before you use it
 
@@ -175,7 +175,8 @@ The standalone launchers and the collection share the bitstream. Copy the packag
 | `fpga/analogizer/` (new) | Analogizer layer: wrapper (`analogizer_layer.sv`), GunCon (`analogizer_guncon.sv`, `rtl/guncon_sio.sv`), openFPGA_Pocket_Analogizer v1.4 RTL, `.qip`, `.sdc` and Verilator benches (`sim/`) |
 | `fpga/core/core_top.sv` | Cartridge port driven by the layer, video tap, SNAC merge into controller words and sticks, settings read-back, Pocket blanking, GunCon buttons, aim and link-port sync; Line of Fire player 2 and button layout |
 | `fpga/core/pocket_nvram.sv` (new) | Saves the game's backup RAM to the SD card (also without an Analogizer) |
-| `fpga/rtl/xb_core.sv` | The crosshair option also applies in lightgun mode; gun mode and crosshair of player 2 apart from player 1's |
+| `fpga/rtl/xb_core.sv` | The crosshair option also applies in lightgun mode; gun mode and crosshair of player 2 apart from player 1's; shot offset and light setup screen for the guns |
+| `fpga/rtl/mem/sdram.sv` | Synthesis attribute so that the `SDRAM_BA` register sits at its pin (timing) |
 | `fpga/ap_core.qsf` | Adds `analogizer/analogizer.qip` |
 | `Cores/EmDav.SegaXMulti/core.json` | Platform id `analogizer`, `cartridge_adapter` 0 |
 | `Cores/EmDav.SegaXMulti/data.json` | Data slot 10, `analogizer.bin` at `0xF7000000`; data slot 2, backup RAM at `0x40000000` |
