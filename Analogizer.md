@@ -90,11 +90,11 @@ whatever the SNAC assignment, and the Pocket buttons keep working.
 | Trigger | Fire |
 | Button B | Bomb |
 | Button A, short press | Insert credit |
-| Button A, held half a second | Start |
+| Button A, held half a second | Insert credit, then Start |
 | Button A held + trigger | Calibrate (the shot is not fired) |
 
-- **Calibrate** once after loading the core: hold A, aim at the centre of the screen and pull the trigger. It is not
-  saved. With **Line of Fire Crosshair** on, the white cross shows where the core reads the gun and the yellow
+- **Calibrate** once after loading the core: hold A, aim at the centre of the screen and pull the trigger (button A
+  also adds a credit). It is not saved. With **Line of Fire Crosshair** on, the white cross shows where the core reads the gun and the yellow
   one marks the centre. Cursor speed does not apply to the gun.
 - The gun only reports a position when the point it aims at is bright enough. In dark scenes the last position
   is kept; more CRT brightness helps.
