@@ -246,7 +246,15 @@ import xb_pkg::*;
 wire        ana_bridge_hit;
 wire [31:0] ana_bridge_rd_data;
 wire [31:0] cont1_key_mix, cont1_joy_mix;
-always @(posedge clk_74a) bridge_rd_data <= ana_bridge_hit ? ana_bridge_rd_data : cmd_bridge_rd_data;
+// backup RAM save window (0x4xxxxxxx), pocket_nvram below
+wire        nv_hit;
+wire [31:0] nv_rd_data;
+always @(posedge clk_74a) bridge_rd_data <= ana_bridge_hit ? ana_bridge_rd_data : nv_hit ? nv_rd_data : cmd_bridge_rd_data;
+// Size of the save in the data slot table, word index*2+1. Its slot is index 2 (third) in
+// data.json, both in the multi-game core and in the launchers Package.ps1 writes.
+assign datatable_addr = 10'd5;
+assign datatable_data = 32'h0000_8000;
+assign datatable_wren = 1'b1;
 wire clk_ram=clk_sd, pll_locked=pll_core_locked;
 wire sdram_ready,rom_loaded,ioctl_download,ioctl_wr,ioctl_wait,ioctl_overflow,store_busy;
 wire [15:0] ioctl_index,ioctl_dout;
@@ -338,12 +346,16 @@ wire [7:0] at_y=axis(joy_b[31:24],invert_t);
 // GunCon (SNAC PSX port 2): while it is in use, aim, fire and bomb are only the gun's. Coin,
 // start, service and test come from the Pocket's Select/Start (with the gun's A button and
 // the Select/Start of a pad in port 1 added), and Pocket X calibrates.
-wire gun_active, gun_fire, gun_bomb, gun_coin, gun_start;
+wire gun_active, gun_fire, gun_bomb, gun_coin, gun_start, gun_both;
 wire [7:0] gun_aim_x, gun_aim_y;
 wire [15:0] pad_in = !gun_active ? pad :
                      {pad[15] | gun_start, pad[14] | gun_coin, pad[13:6], gun_bomb, gun_fire, pad[3:0]};
 
-wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,(pad_in[14] && diagnostics!=2),(pad_in[15] && diagnostics!=2),pad_in[5],pad_in[4],pad[0],pad[1],pad[2],pad[3]};
+// Line of Fire: Y (or Square of the pad in port 1) holds the MISSILE buttons of both players.
+// The game leaves its GUN ADJUSTMENT screen only with the two pressed together.
+wire        both_missiles = board_desc.gun_inputs && (pad[7] || gun_both);
+wire [15:0] p2_btn = {10'd0, both_missiles, 5'd0};
+wire [15:0] p1_btn={3'd0,pad[8],pad[9],1'b0,2'b00,(pad_in[14] && diagnostics!=2),(pad_in[15] && diagnostics!=2),(pad_in[5] | both_missiles),pad_in[4],pad[0],pad[1],pad[2],pad[3]};
 tile_store tiles(.clk(clk_sys),.load(ioctl_wr && ioctl_addr>=27'h5a0040 && ioctl_addr<27'h5d0040),.dest(ioctl_addr-27'h5a0040),.din(ioctl_dout),.busy(store_busy),.rst(por_rst),.playing(!reset),.*);
 wire DDRAM_BUSY,DDRAM_DOUT_READY,DDRAM_RD,DDRAM_WE;
 wire [7:0] DDRAM_BURSTCNT,DDRAM_BE;
@@ -508,6 +520,14 @@ always @(posedge clk_sys) begin
 end
 wire signed [7:0] aimx=pad[2] ? -8'sd100 : pad[3] ? 8'sd100 : 8'd0;
 wire signed [7:0] aimy=pad[0] ? -8'sd100 : pad[1] ? 8'sd100 : 8'd0;
+wire        nv_download, nv_wr;
+wire [14:0] nv_addr;
+wire [15:0] nv_din, nv_dout;
+pocket_nvram nvram(
+    .clk_74a(clk_74a), .bridge_rd(bridge_rd), .bridge_addr(bridge_addr), .hit(nv_hit), .rd_data(nv_rd_data),
+    .clk_sys(clk_sys), .ioctl_download(ioctl_download), .ioctl_index(ioctl_index), .ioctl_wr(ioctl_wr),
+    .ioctl_addr(ioctl_addr), .ioctl_dout(ioctl_dout),
+    .nv_download(nv_download), .nv_wr(nv_wr), .nv_addr(nv_addr), .nv_din(nv_din), .nv_dout(nv_dout));
 xb_core core (
     .clk_sys(clk_sys), .clk_ram(clk_ram), .reset(reset), .pause(pause), .hires(1'b0),.rear_en(1'b0),
     .board_desc(cfg),.tile_row(tile_row),.row_data(row_data),.row_wait(row_wait),
@@ -524,12 +544,12 @@ xb_core core (
     .p5_req(p5_req), .p5_addr(p5_addr), .p5_dout(p5_dout), .p5_ack(p5_ack),
     .p6_req(p6_req), .p6_addr(p6_addr), .p6_dout(p6_dout), .p6_ack(p6_ack),
     .p7_req(p7_req), .p7_addr(p7_addr), .p7_dout(p7_dout), .p7_ack(p7_ack),
-    .p1_buttons(p1_btn), .p2_buttons('0),.aim1_x(aimx),.aim1_y(aimy),.aim2_x('0),.aim2_y('0),
+    .p1_buttons(p1_btn), .p2_buttons(p2_btn),.aim1_x(aimx),.aim1_y(aimy),.aim2_x('0),.aim2_y('0),
     .stick2_x('0),.stick2_y('0),.gun_mode(!gun_active),.speed1(cursor_speed),.speed2('0),.xhair_en(cross_on),
     .stick_x(core_stick_x),.stick_y(core_stick_y),.throttle(at_y ^ 8'h80),.stick_mode(mode),
     .ana_curve(curve),.ana_range(span),.dpad_ramp(ramp_on),.stick_recenter(center_on),.ana_cal(calibrate),
     .dsw_a(freeplay ? 8'h00 : 8'hff),.dsw_b(dip_sync),.service(diagnostics==2 && pad_in[14]),.test(diagnostics==1 || (diagnostics==2 && pad_in[15])),.coin1(p1_btn[7]),.coin2('0),
-    .nv_download('0),.nv_upload('0),.nv_wr('0),.nv_rd('0),.nv_addr('0),.nv_din('0),
+    .nv_download(nv_download),.nv_upload('0),.nv_wr(nv_wr),.nv_rd('0),.nv_addr(nv_addr),.nv_din(nv_din),.nv_dout(nv_dout),
     .hs_addr('0),.hs_din('0),.hs_write('0),.hs_rd('0),.hs_wr('0),
     .r(r),.g(g),.b(b),.ce_vid(ce_pix),.hs(hs),.vs(vs),.hb(hb),.vb(vb),.audio_l(aud_l),.audio_r(aud_r));
 reg [28:0] pause_ticks=0;
@@ -606,7 +626,7 @@ analogizer_layer #(
 
     .gun_game ( board_desc.gun_inputs ), .gun_active ( gun_active ), .gun_cal_btn ( pad[6] ),
     .gun_aim_x ( gun_aim_x ), .gun_aim_y ( gun_aim_y ),
-    .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_coin ( gun_coin ), .gun_start ( gun_start ),
+    .gun_fire ( gun_fire ), .gun_bomb ( gun_bomb ), .gun_coin ( gun_coin ), .gun_start ( gun_start ), .gun_both ( gun_both ),
     .gun_sync_low ( gun_sync_low ),
 
     .cart_tran_bank2 ( cart_tran_bank2 ), .cart_tran_bank2_dir ( cart_tran_bank2_dir ),

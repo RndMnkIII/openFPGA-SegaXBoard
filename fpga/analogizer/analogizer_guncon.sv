@@ -13,12 +13,14 @@
 //        aim_x = (X - X_ORG) * 5/8      X counts 8 MHz periods from the hsync edge
 //        aim_y = (Y - Y_ORG) * 8/7      Y counts lines from the vsync edge
 //    The factors are for 320x224 at 6.25 MHz. Without light the last position is kept.
-//  * Gun: trigger = fire, B = bomb, A = coin (tap) and start (held).
-//  * Pad in port 1: Select = coin, Start = start, Triangle = calibrate. Its other
-//    buttons do nothing: aim, fire and bomb are the gun's only. core_top.sv does the
-//    same with the Pocket buttons (Select, Start, X = 'cal_btn').
-//  * Calibration: hold A (gun), Triangle (pad) or X (Pocket) and shoot the centre of
-//    the screen. That trigger pull is not fired in game.
+//  * Gun, as the two buttons of each cabinet gun: trigger = vulcan (fire), A = missile /
+//    grenade launcher (bomb). B = Start, the same line as the Pocket's Start.
+//  * Pad in port 1: Select = coin, Start = start, Triangle = calibrate, Square = both
+//    MISSILE buttons (how the game's GUN ADJUSTMENT screen is left). Its other buttons
+//    do nothing: aim, fire and bomb are the gun's only. core_top.sv does the same with
+//    the Pocket buttons (Select, Start, X = 'cal_btn', Y = both missiles).
+//  * Calibration: hold Triangle (pad) or X (Pocket) and shoot the centre of the screen.
+//    That trigger pull is not fired in game.
 `default_nettype none
 
 module analogizer_guncon #(
@@ -55,6 +57,7 @@ module analogizer_guncon #(
     output reg         bomb,
     output reg         coin,
     output reg         start,
+    output reg         both,             // pad Square: both MISSILE buttons
     output reg         sync_low          // 1: pull the gun sync line low
 );
 
@@ -104,12 +107,11 @@ module analogizer_guncon #(
     wire pad_start = pad_ok & ~pad_buttons[3];       // Start
     wire pad_cal   = pad_ok & ~pad_buttons[12];      // Triangle
 
-    wire cal = side_a | pad_cal | cal_btn;
+    wire cal = pad_cal | cal_btn;
     wire cal_pull = cal && trig && !trig_q;          // a new trigger pull while calibrating
 
     reg [6:0] lost = 7'd0;
     reg [6:0] hold = 7'd0;                // frames after giving the port back
-    reg [5:0] a_frames = 6'd0;
     reg       trig_q = 1'b0;
     reg       cal_pend = 1'b0;            // calibration shot waiting for a lit reading
     reg       cal_shot = 1'b0;            // that trigger pull is still held: not fired
@@ -117,30 +119,29 @@ module analogizer_guncon #(
 
     initial begin
         ena = 1'b0; poll_tgl = 1'b0; aim_x = 8'd128; aim_y = 8'd128;
-        fire = 1'b0; bomb = 1'b0; coin = 1'b0; start = 1'b0; sync_low = 1'b0;
+        fire = 1'b0; bomb = 1'b0; coin = 1'b0; start = 1'b0; both = 1'b0; sync_low = 1'b0;
     end
 
     always @(posedge clk) begin
         if (rst || !allow) begin
-            ena <= 1'b0; lost <= 7'd0; hold <= 7'd0; a_frames <= 6'd0; trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
-            fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0;
+            ena <= 1'b0; lost <= 7'd0; hold <= 7'd0; trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
+            fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0; both <= 1'b0;
         end else begin
             if (vb_rise && hold != 7'd0) hold <= hold - 7'd1;
             if (!ena) begin
                 if (id_seen && hold == 7'd0) begin ena <= 1'b1; lost <= 7'd0; end
-                fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0;
-                a_frames <= 6'd0; trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
+                fire <= 1'b0; bomb <= 1'b0; coin <= 1'b0; start <= 1'b0; both <= 1'b0;
+                trig_q <= 1'b0; cal_pend <= 1'b0; cal_shot <= 1'b0;
             end else if (done) begin
                 trig_q <= trig;
                 // buttons
-                if (!side_a)                a_frames <= 6'd0;
-                else if (a_frames != 6'd63) a_frames <= a_frames + 6'd1;
-                coin  <= (side_a && a_frames < 6'd6) || pad_coin;
-                start <= (side_a && a_frames >= 6'd30) || pad_start;
+                coin  <= pad_coin;
+                start <= side_b || pad_start;
                 if (!trig)         cal_shot <= 1'b0;
                 else if (cal_pull) cal_shot <= 1'b1;
                 fire  <= trig && !cal && !cal_shot;
-                bomb  <= side_b;
+                bomb  <= side_a;
+                both  <= pad_ok && !pad_buttons[15];
                 if (cal_pull) begin cal_pend <= 1'b1; cal_wait <= 3'd4; end
                 else if (cal_pend) begin
                     cal_wait <= cal_wait - 3'd1;

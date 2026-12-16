@@ -111,6 +111,7 @@ module analogizer_layer #(
     output wire        gun_bomb,
     output wire        gun_coin,
     output wire        gun_start,
+    output wire        gun_both,              // pad Square: both MISSILE buttons
     output wire        gun_sync_low,          // 1: pull the gun's sync line low (open drain)
 
     // ------------------------------------------------------ cartridge port
@@ -201,7 +202,7 @@ analogizer_guncon #(.X_ORG(GUN_X_ORG), .Y_ORG(GUN_Y_ORG)) guncon (
     .pad_ok(gun_pad_ok), .pad_buttons(gun_pad_btn), .cal_btn(gun_cal_btn),
     .hs(hs), .vs(vs), .vblank(vblank),
     .aim_x(gun_aim_x), .aim_y(gun_aim_y),
-    .fire(gun_fire), .bomb(gun_bomb), .coin(gun_coin), .start(gun_start),
+    .fire(gun_fire), .bomb(gun_bomb), .coin(gun_coin), .start(gun_start), .both(gun_both),
     .sync_low(gun_sync_low)
 );
 

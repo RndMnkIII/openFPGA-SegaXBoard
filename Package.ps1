@@ -84,10 +84,12 @@ foreach($key in (@('multi')+@($games.Keys))){
     $data=Get-Content "$original\data.json" -Raw|ConvertFrom-Json
     $analogizer=$data.data.data_slots|Where-Object id -eq 10
     $rom=$data.data.data_slots[1]
+    $backup=$data.data.data_slots|Where-Object id -eq 2
     $rom.id=0
     $rom.parameters='0x8'
     $rom|Add-Member -NotePropertyName filename -NotePropertyValue "$key.rom"
-    $data.data.data_slots=@($rom,$analogizer)
+    # backup RAM stays third: core_top.sv writes its size at data slot index 2
+    $data.data.data_slots=@($rom,$analogizer,$backup)
     Write-Definition $data "$folder\data.json"
     (Get-Content "$original\info.txt" -Raw).Replace('EmDav | Sega X Board',"$name | EmDav | Sega X Board")|Set-Content "$folder\info.txt" -Encoding utf8NoBOM
 }

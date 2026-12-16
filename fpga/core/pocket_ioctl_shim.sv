@@ -37,7 +37,7 @@ module pocket_ioctl_shim #(
 );
     // ---------------- clk_74a: capture writes ----------------
     wire [3:0] win = bridge_addr[31:28];
-    wire in_slot = bridge_wr && win == 4'd1;
+    wire in_slot = bridge_wr && (win == 4'd1 || win == 4'd4);  // ROM, backup RAM save (index 3)
 
     localparam AW = 9;
     reg [63:0] mem [0:(1<<AW)-1];

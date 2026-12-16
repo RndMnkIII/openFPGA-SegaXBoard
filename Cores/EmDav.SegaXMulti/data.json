@@ -24,6 +24,18 @@
                 "address": "0x10000000"
             },
             {
+                "name": "Backup RAM",
+                "id": 2,
+                "required": false,
+                "parameters": "0x4",
+                "nonvolatile": true,
+                "extensions": [
+                    "sav"
+                ],
+                "size_maximum": "0x8000",
+                "address": "0x40000000"
+            },
+            {
                 "name": "Analogizer config",
                 "id": 10,
                 "required": false,

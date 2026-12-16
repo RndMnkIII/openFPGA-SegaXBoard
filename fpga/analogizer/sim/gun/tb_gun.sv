@@ -35,14 +35,14 @@ module tb_gun;
     wire [15:0] pad_btn;
     reg         cal_btn = 0;
     wire [7:0]  aim_x, aim_y;
-    wire        fire, bomb, coin, start;
+    wire        fire, bomb, coin, start, both;
 
     analogizer_guncon dut (
         .clk(clk), .rst(rst), .allow(allow), .id_seen(seen),
         .ena(ena), .poll_tgl(poll_tgl), .done_tgl(done_tgl), .ok(ok), .buttons(gbtn), .x(gx), .y(gy),
         .pad_ok(pad_ok), .pad_buttons(pad_btn), .cal_btn(cal_btn),
         .hs(a_hs), .vs(a_vs), .vblank(a_vb),
-        .aim_x(aim_x), .aim_y(aim_y), .fire(fire), .bomb(bomb), .coin(coin), .start(start),
+        .aim_x(aim_x), .aim_y(aim_y), .fire(fire), .bomb(bomb), .coin(coin), .start(start), .both(both),
         .sync_low(sync_low)
     );
 
@@ -116,22 +116,11 @@ module tb_gun;
               $sformatf("%s: pixel %0d,%0d", what, x, y));
     endtask
 
-    // coin / start timing, in polls
-    int coin_polls = 0, first_start = -1, polls_a = 0, fires = 0;
-    reg done_q = 0;
-    always @(posedge clk) begin
-        done_q <= done_tgl;
-        if (done_q != done_tgl && gun.btn_a) begin
-            repeat (2) @(posedge clk);
-            polls_a++;
-            if (coin) coin_polls++;
-            if (start && first_start < 0) first_start = polls_a;
-        end
-    end
+    int fires = 0;
     always @(posedge fire) fires++;
 
     localparam shortint unsigned SELECT = 16'h0001, START = 16'h0008,
-                                 TRIANGLE = 16'h1000, CIRCLE = 16'h2000, CROSS = 16'h4000;
+                                 TRIANGLE = 16'h1000, CIRCLE = 16'h2000, CROSS = 16'h4000, SQUARE = 16'h8000;
 
     // calibration with a gun that has its own offset: 'how' selects the button held
     task automatic calibrate(input int how, input string what);
@@ -140,11 +129,11 @@ module tb_gun;
         tx = 160; ty = 112; frames(3);
         check(!near_(int'(aim_x), 128, 8), {what, ": offset visible before calibrating"});
         n = fires;
-        if (how == 0) gun.btn_a = 1; else if (how == 1) joy.extra = TRIANGLE; else cal_btn = 1;
+        if (how == 1) joy.extra = TRIANGLE; else cal_btn = 1;
         frames(2); gun.trigger = 1; frames(3);
         check(aim_x == 8'd128 && aim_y == 8'd128, {what, ": the shot sets the centre"});
         // the calibrate button is released first, with the trigger still held
-        gun.btn_a = 0; joy.extra = 0; cal_btn = 0; frames(3);
+        joy.extra = 0; cal_btn = 0; frames(3);
         check(fires == n && !fire, {what, ": the calibration shot is not fired in the game"});
         gun.trigger = 0; frames(3);
         point(40, 30, {what, ", calibrated"});
@@ -180,23 +169,26 @@ module tb_gun;
 
         // gun buttons
         gun.trigger = 1; frames(3); check(fire && !bomb && !coin && !start, "trigger = fire");
-        gun.trigger = 0; gun.btn_b = 1; frames(3); check(bomb && !fire && !coin, "B = bomb");
-        gun.btn_b = 0; frames(3); check(!bomb && !fire, "released");
-        gun.btn_a = 1; frames(45);
-        check(coin_polls == 6, $sformatf("A: coin for 6 polls, got %0d", coin_polls));
-        check(first_start == 31, $sformatf("A: start on poll 31, got %0d", first_start));
-        check(start && !coin, "A held: start");
-        gun.btn_a = 0; frames(3); check(!start && !coin, "A released");
+        gun.trigger = 0; gun.btn_a = 1; frames(3); check(bomb && !fire && !coin && !start, "A = missile");
+        gun.trigger = 1; frames(3); check(bomb && fire, "trigger and A together: vulcan and missile");
+        gun.trigger = 0; gun.btn_a = 0; gun.btn_b = 1; frames(3); check(start && !fire && !bomb && !coin, "B = start");
+        frames(40); check(start && !coin, "B held: still start, never coin");
+        gun.btn_b = 0; frames(3); check(!start && !bomb && !fire && !coin, "released");
 
         // pad on port 1: coin and start; its other buttons are not the gun
         joy.extra = SELECT; frames(3); check(coin && !start && !fire && !bomb, "pad Select = coin");
         joy.extra = START;  frames(3); check(start && !coin && !fire && !bomb, "pad Start = start");
         joy.extra = CROSS | CIRCLE | TRIANGLE; frames(3);
-        check(!fire && !bomb && !coin && !start, "pad buttons do not fire or bomb");
+        check(!fire && !bomb && !coin && !start && !both, "pad buttons do not fire or bomb");
+        joy.extra = SQUARE; frames(3); check(both && !fire && !bomb && !coin && !start, "pad Square = both missiles");
+        joy.extra = 0; frames(3); check(!both, "pad Square released");
         joy.extra = 0; frames(3); check(!coin && !start, "pad released");
 
         // calibration from the gun, the pad and the console button
-        calibrate(0, "gun A");
+        // gun A is the missile button now: holding it does not calibrate
+        gun.btn_a = 1; frames(2); gun.trigger = 1; frames(3);
+        check(fire && bomb && !(aim_x == 8'd128 && aim_y == 8'd128), "gun A + trigger fires, no calibration");
+        gun.btn_a = 0; gun.trigger = 0; frames(3);
         calibrate(1, "pad Triangle");
         calibrate(2, "console button");
 
