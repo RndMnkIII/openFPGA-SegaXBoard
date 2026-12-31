@@ -8,7 +8,7 @@ Unofficial **Analogizer** build of the Sega X Board core for Analogue Pocket, ba
   set-up from the Pocket.
 - The game's backup RAM is saved to the SD card (also without an Analogizer).
 
-Full guide: [Analogizer.md](https://github.com/RndMnkIII/openFPGA-SegaXBoard/blob/analogizer/Analogizer.md)
+Full guide: [Analogizer.md](https://github.com/RndMnkIII/openFPGA-SegaXBoard/blob/main/Analogizer.md)
 
 ## Install
 
